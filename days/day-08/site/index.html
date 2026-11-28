@@ -6,7 +6,7 @@
 <title>Day 08 · Fran Memory Box</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gilda+Display&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: light;
@@ -19,7 +19,7 @@
   html, body { margin: 0; background: var(--bg); color: var(--ink); }
   body {
     min-height: 100vh;
-    font: 15px/1.5 "Cinzel", "Trajan Pro", serif;
+    font: 15px/1.5 "Gilda Display", Didot, serif;
     display: flex; flex-direction: column; align-items: center;
     overflow-x: hidden;
     background:
@@ -28,16 +28,12 @@
   }
   header { text-align: center; padding: 28px 16px 0; }
   header .day { margin: 0; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
-  h1 {
-    position: relative; isolation: isolate;
-    margin: 6px 0 0; font: 400 clamp(34px, 8vw, 58px)/1.05 "Cinzel", serif; letter-spacing: .01em;
-    color: var(--bg); -webkit-text-stroke: 1px var(--ink);
-  }
-  h1::before {               /* the second, offset outline */
-    content: attr(data-text); position: absolute; inset: 0; z-index: -1;
-    transform: translate(-.05em, .035em);
-    color: var(--bg); -webkit-text-stroke: 1px var(--ink);
-  }
+  h1 { margin: 8px 0 0; line-height: 0; font-size: 0; }
+  .title-svg { display: block; margin: 0 auto; height: clamp(38px, 9vw, 66px); max-width: 92vw; overflow: visible; }
+  /* outline + engraved inline, like the LUBOV lettering */
+  .engraved text { font-family: "Gilda Display", Didot, serif; letter-spacing: .02em; }
+  .engraved .main { fill: none; stroke: #1a1714; stroke-width: 1.1px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .engraved .inline { fill: none; stroke: #1a1714; stroke-width: .9px; vector-effect: non-scaling-stroke; }
   .count { margin: 8px 0 0; color: var(--muted); font-size: 13px; min-height: 1.5em; }
 
   /* ---------- scene ---------- */
@@ -87,12 +83,12 @@
   .card .top {
     position: absolute; left: 5cqw; right: 5cqw; top: 4.6cqw;
     display: flex; justify-content: space-between; align-items: baseline;
-    font: 3cqw/1 "Cinzel", serif; color: #8a8378; letter-spacing: .08em; text-transform: uppercase;
+    font: 3cqw/1 "Gilda Display", serif; color: #8a8378; letter-spacing: .08em; text-transform: uppercase;
   }
   .card textarea {
     position: absolute; left: 5cqw; right: 5cqw; top: 17.6cqw; height: calc(7.4cqw * 4);
     margin: 0; padding: 0; border: 0; outline: none; resize: none; background: transparent;
-    font: 500 4.3cqw/7.4cqw "Cinzel", serif; color: #233a6b;
+    font: 400 5.2cqw/7.4cqw "Gilda Display", serif; color: #233a6b;
     overflow: hidden;
     cursor: text;
   }
@@ -100,11 +96,11 @@
   .card .from {
     position: absolute; right: 5cqw; bottom: 3.4cqw; width: 42%;
     display: flex; align-items: baseline; gap: 1.5cqw;
-    font: 3cqw/1 "Cinzel", serif; color: #8a8378; text-transform: uppercase; letter-spacing: .08em;
+    font: 3cqw/1 "Gilda Display", serif; color: #8a8378; text-transform: uppercase; letter-spacing: .08em;
   }
   .card .from input {
     flex: 1; min-width: 0; border: 0; outline: none; background: transparent; padding: 0;
-    font: 500 4cqw/1 "Cinzel", serif; color: #233a6b; text-transform: none; letter-spacing: 0;
+    font: 400 4.6cqw/1 "Gilda Display", serif; color: #233a6b; text-transform: none; letter-spacing: 0;
     border-bottom: 1px dashed #c9c3b8;
   }
   .card.nope { animation: nope .4s; }
@@ -137,7 +133,7 @@
   .inside.open { display: flex; animation: fade .3s; }
   @keyframes fade { from { opacity: 0 } }
   .inside header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: min(960px, 100%); margin: 0 auto; padding: 24px 16px 8px; text-align: left; }
-  .inside h2 { margin: 0; font: 400 30px/1.1 "Cinzel", serif; }
+  .inside h2 { margin: 0; font: 400 30px/1.1 "Gilda Display", serif; }
   .inside .close { color: #c9c1b4; }
   .pile { width: min(960px, 100%); margin: 0 auto; padding: 16px 16px 64px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 22px; }
   .pile .empty { grid-column: 1 / -1; text-align: center; color: #9a948a; padding: 60px 0; }
@@ -148,9 +144,9 @@
     animation: deal .45s backwards cubic-bezier(.2,.8,.3,1.1);
   }
   @keyframes deal { from { opacity: 0; transform: translateY(30px) rotate(0deg) } }
-  .mini .top { position: absolute; left: 5cqw; right: 5cqw; top: 4.6cqw; display: flex; justify-content: space-between; font: 3.2cqw/1 "Cinzel", serif; color: #8a8378; text-transform: uppercase; letter-spacing: .08em; }
-  .mini p { position: absolute; left: 5cqw; right: 5cqw; top: 17.6cqw; margin: 0; font: 500 4.3cqw/7.4cqw "Cinzel", serif; white-space: pre-wrap; overflow-wrap: anywhere; max-height: calc(7.4cqw * 4); overflow: hidden; }
-  .mini .by { position: absolute; right: 5cqw; bottom: 3.4cqw; font: 500 4cqw/1 "Cinzel", serif; }
+  .mini .top { position: absolute; left: 5cqw; right: 5cqw; top: 4.6cqw; display: flex; justify-content: space-between; font: 3.2cqw/1 "Gilda Display", serif; color: #8a8378; text-transform: uppercase; letter-spacing: .08em; }
+  .mini p { position: absolute; left: 5cqw; right: 5cqw; top: 17.6cqw; margin: 0; font: 400 5.2cqw/7.4cqw "Gilda Display", serif; white-space: pre-wrap; overflow-wrap: anywhere; max-height: calc(7.4cqw * 4); overflow: hidden; }
+  .mini .by { position: absolute; right: 5cqw; bottom: 3.4cqw; font: 400 4.6cqw/1 "Gilda Display", serif; }
 
   @media (prefers-reduced-motion: reduce) { .box.thunk, .mini, .inside.open { animation: none; } }
 </style>
@@ -159,7 +155,11 @@
 
 <header>
   <p class="day">Day 08</p>
-  <h1 data-text="Fran Memory Box">Fran Memory Box</h1>
+  <h1 aria-label="Fran Memory Box"><svg class="title-svg engraved" id="titleSvg" viewBox="0 0 900 120" aria-hidden="true">
+    <defs><clipPath id="titleClip"><text x="0" y="100" font-size="100">Fran Memory Box</text></clipPath></defs>
+    <text class="main" x="0" y="100" font-size="100">Fran Memory Box</text>
+    <text class="inline" x="3.6" y="97.6" font-size="100" clip-path="url(#titleClip)">Fran Memory Box</text>
+  </svg></h1>
   <p class="count" id="count"></p>
 </header>
 
@@ -214,10 +214,11 @@
     <path d="M96 205 L504 205 L498 588 L102 588 Z" fill="url(#gSheen)"/>
     <path d="M97 210 L102 586" stroke="#fff" stroke-opacity=".07" stroke-width="1.2"/>
 
-    <!-- LUBOV, in outline with an offset second outline like the logo -->
-    <g font-family="Cinzel, 'Trajan Pro', serif" font-size="84" font-weight="400" text-anchor="middle" stroke="#1a0503" stroke-width="1.25" fill="#e3200a" stroke-linejoin="round">
-      <text x="296" y="335.5" vector-effect="non-scaling-stroke">LUBOV</text>
-      <text x="300" y="332" vector-effect="non-scaling-stroke">LUBOV</text>
+    <!-- LUBOV: outlined letters with an engraved inline running inside each stroke -->
+    <clipPath id="lubovClip"><text x="300" y="338" font-size="100" text-anchor="middle" font-family="'Gilda Display', Didot, serif" letter-spacing="2">LUBOV</text></clipPath>
+    <g font-family="'Gilda Display', Didot, serif" font-size="100" text-anchor="middle" letter-spacing="2" fill="none" stroke="#1a0503" stroke-linejoin="round">
+      <text x="300" y="338" stroke-width="1.3" vector-effect="non-scaling-stroke">LUBOV</text>
+      <text x="303.8" y="335.6" stroke-width="1.1" vector-effect="non-scaling-stroke" clip-path="url(#lubovClip)">LUBOV</text>
     </g>
 
     <!-- lid: top face -->
@@ -379,7 +380,16 @@
   }
   pose();
   addEventListener('resize', () => { G = null; if (!busy) pose(); });
-  document.fonts && document.fonts.ready.then(() => { G = null; if (!busy) pose(); });
+  function fitTitle() {
+    const svg = $('titleSvg'), t = svg.querySelector('.main');
+    try {
+      const b = t.getBBox(), pad = 6;
+      svg.setAttribute('viewBox', `${b.x - pad} ${b.y - pad} ${b.width + pad * 2} ${b.height + pad * 2}`);
+      svg.style.aspectRatio = `${b.width + pad * 2} / ${b.height + pad * 2}`;
+    } catch {}
+  }
+  fitTitle();
+  document.fonts && document.fonts.ready.then(() => { G = null; fitTitle(); if (!busy) pose(); });
 
   function tween(ms, fn, ease = t => t) {
     if (reduce) ms = Math.min(ms, 120);
