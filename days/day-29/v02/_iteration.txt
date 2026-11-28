@@ -1,0 +1,1 @@
+2026-11-28 11:12	Sculpt the net into any form: pull, puff and smooth brushes, a hold-its-form slider, cut and mend ropes, undo, and new free-form starting shapes (ribbon, cascade, cave, drips, ripple, bloom)

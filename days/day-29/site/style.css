@@ -93,3 +93,17 @@ kbd { font: 700 10px var(--mono); border: 1px solid currentColor; border-radius:
   .tray button { height: 52px; }
   .tray .add { width: 52px; }
 }
+
+/* sculpting */
+.panel h2.sub { margin-top: 4px; }
+.subtools { display: flex; align-items: center; gap: 10px; background: var(--paper); border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 12px 4px 5px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.subtools .seg { margin: 0; }
+.subtools .seg button { padding: 4px 12px; }
+.subtools > button { border: 1.5px solid var(--ink); background: #fffbe9; border-radius: 999px; padding: 4px 12px; cursor: pointer; font-size: 12.5px; }
+.subtools .inline { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; }
+.subtools .inline input { width: 110px; }
+.tools .icon { font-size: 16px; padding: 4px 11px; }
+@media (max-width: 860px) {
+  .subtools { justify-self: center; }
+  .subtools .inline input { width: 80px; }
+}

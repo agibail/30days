@@ -7,10 +7,13 @@ type: website
 A digital model of a public art proposal: a warm yellow rope net that canopies over a New York sidewalk, where anyone can hang their artwork and prints with yellow binder clips.
 
 **What you can do**
-- **Mold** the net: drag a pole to move it, or pull on the rope and let it spring back. Shift slides along the ground.
-- **Pole**: click any knot to plant a new pole there, or click a pole to take it away.
+- **Sculpt** the net into any form with a soft brush: **Pull** drags a whole area with you (Shift slides it along the ground), **Puff** inflates it into bubbles or dents it in, **Smooth** rubs out lumps. Brush size slider, or [ and ] keys.
+- **Holds its form**: high, and the net keeps the shape you sculpt (as if held by hidden cable work); low, and it hangs off its poles like a tent.
+- **Poles**: click a knot to add or remove a pole, drag a pole to move it.
+- **Cut** ropes by dragging across them to change the outline or split it into pieces (Shift-drag mends).
 - **Clip**: pick a print from the tray (or add your own images) and click a knot to clip it up. Click a hanging print to unclip it.
-- Start from a shape: canopy, deep sag, wave, sail, peaks, tunnel, awning, cloud. Change length, width, height, slack and wind.
+- Undo with the ↶ button or ⌘/Ctrl-Z.
+- Start from a form (ribbon, cascade, cave, drips, ripple, bloom) or a tent (canopy, deep sag, sail, peaks, tunnel, awning).
 - Four places: Times Square, Washington Square, Flatiron, DUMBO, all washed in yellow.
 
 **Google Earth backdrops**

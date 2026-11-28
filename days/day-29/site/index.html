@@ -52,8 +52,11 @@
     </section>
 
     <section>
-      <h2>Net shape</h2>
-      <div class="chips" id="presets"></div>
+      <h2>Start from a form</h2>
+      <div class="chips presets" id="forms"></div>
+      <h2 class="sub">or a tent</h2>
+      <div class="chips presets" id="tents"></div>
+      <div class="row"><label for="hold">Holds its form <output id="hold-o"></output></label><input type="range" id="hold" min="0" max="1" step="0.01" value="0.85"></div>
       <div class="row"><label for="len">Length <output id="len-o"></output></label><input type="range" id="len" min="4" max="14" step="0.5" value="8"></div>
       <div class="row"><label for="wid">Width <output id="wid-o"></output></label><input type="range" id="wid" min="2.5" max="7" step="0.25" value="5"></div>
       <div class="row"><label for="hgt">Height <output id="hgt-o"></output></label><input type="range" id="hgt" min="2.4" max="5.5" step="0.1" value="3.2"></div>
@@ -74,9 +77,22 @@
   <div id="dock" class="dock">
     <div class="tools" id="tools" role="toolbar" aria-label="Tools">
       <button data-tool="look"><kbd>1</kbd>Look</button>
-      <button data-tool="shape"><kbd>2</kbd>Mold</button>
-      <button data-tool="pin"><kbd>3</kbd>Pole</button>
-      <button data-tool="clip" class="on"><kbd>4</kbd>Clip</button>
+      <button data-tool="sculpt" class="on"><kbd>2</kbd>Sculpt</button>
+      <button data-tool="poles"><kbd>3</kbd>Poles</button>
+      <button data-tool="cut"><kbd>4</kbd>Cut</button>
+      <button data-tool="clip"><kbd>5</kbd>Clip</button>
+      <button id="undo" class="icon" title="Undo (⌘/Ctrl-Z)" aria-label="Undo">↶</button>
+    </div>
+    <div class="subtools" id="sculpt-opts">
+      <div class="seg" id="brush" role="group" aria-label="Brush">
+        <button data-v="pull" class="on">Pull</button>
+        <button data-v="puff">Puff</button>
+        <button data-v="smooth">Smooth</button>
+      </div>
+      <label class="inline" for="brushR">Brush <input type="range" id="brushR" min="0.5" max="4" step="0.1" value="1.8"></label>
+    </div>
+    <div class="subtools" id="cut-opts" hidden>
+      <button id="mend">Mend all cuts</button>
     </div>
     <p class="hint" id="hint"></p>
     <div class="tray-wrap">

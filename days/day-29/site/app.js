@@ -371,82 +371,125 @@ for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
 }
 const E = EA.length;
 
+const T = new Float32Array(N * 3);          // the form the net is knitted to
+const REST0 = new Float32Array(E);          // rope lengths that fit that form
+const alive = new Uint8Array(E).fill(1);    // ropes you haven't cut
+const degree = new Uint8Array(N);           // live ropes at each knot
+
 const state = {
   len: 8, wid: 5, H: 3.2, slack: 1.04, wind: 0.25, wash: 0.8, photoY: -6,
-  preset: 'canopy', tool: 'clip', backdrop: 'model', people: true,
+  preset: 'ribbon', tool: 'sculpt', backdrop: 'model', people: true,
+  hold: 0.85, brush: 'pull', brushR: 1.8,
 };
 
+const perimeter = (i, j, si = 8, sj = 10) => ((j === 0 || j === ROWS - 1) && i % si === 0) || ((i === 0 || i === COLS - 1) && j % sj === 0);
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const DRIPS = [[0.18, 0.3], [0.42, 0.72], [0.6, 0.28], [0.8, 0.62], [0.3, 0.55], [0.7, 0.85]];
+
+// Forms hold their sculpted shape (hidden cable work); tents only hang off their poles.
 const PRESETS = {
-  canopy: { label: 'Canopy', slack: 1.04,
+  ribbon: { label: 'Ribbon', group: 'form', slack: 1.0, hold: 0.85,
+    pos: (u, v, L, W, H) => { const a = Math.PI * 1.3 * (u - 0.5), s = (v - 0.5) * W * 0.8, c = H + 0.5 * Math.sin(u * Math.PI * 2); return [(u - 0.5) * L, c + s * Math.sin(a), Z0 + s * Math.cos(a)]; },
+    pins: (i, j) => (j === 10 && i % 8 === 0) ? 1 : 0 },
+  cascade: { label: 'Cascade', group: 'form', slack: 1.0, hold: 0.8,
+    pos: (u, v, L, W, H) => { const t = smooth(0.2, 0.95, u); const y = lerp(H + 1.4, FLOOR, t) + 0.35 * Math.sin(v * Math.PI * 3 + u * 5) * (1 - t); return [(u - 0.5) * L, Math.max(FLOOR, y), Z0 + (v - 0.5) * W * (1 + 0.3 * t)]; },
+    pins: (i, j) => (i === 0 && j % 5 === 0) || (i === 10 && (j === 0 || j === ROWS - 1)) ? 1 : 0 },
+  cave: { label: 'Cave', group: 'form', slack: 1.0, hold: 0.85,
+    pos: (u, v, L, W, H) => { const a = v * Math.PI, e = 0.5 + 0.5 * Math.sin(u * Math.PI); return [(u - 0.5) * L, FLOOR + Math.sin(a) * H * e, Z0 - Math.cos(a) * W / 2 * (0.7 + 0.3 * e)]; },
+    pins: (i, j) => (j === 0 || j === ROWS - 1) ? 1 : 0 },
+  drips: { label: 'Drips', group: 'form', slack: 1.0, hold: 0.85,
+    pos: (u, v, L, W, H) => { let y = H + 0.5; for (const [du, dv] of DRIPS) y -= 2.1 * Math.exp(-(((u - du) * L) ** 2 + ((v - dv) * W) ** 2) / 0.3); return [(u - 0.5) * L, Math.max(FLOOR + 0.6, y), Z0 + (v - 0.5) * W]; },
+    pins: (i, j) => perimeter(i, j) ? 1 : 0 },
+  ripple: { label: 'Ripple', group: 'form', slack: 1.0, hold: 0.85,
+    pos: (u, v, L, W, H) => { const r = Math.hypot((u - 0.5) * L, (v - 0.5) * W); return [(u - 0.5) * L, H + 0.7 * Math.cos(r * 2.1) * Math.exp(-r * 0.12), Z0 + (v - 0.5) * W]; },
+    pins: (i, j) => perimeter(i, j) ? 1 : 0 },
+  bloom: { label: 'Bloom', group: 'form', slack: 1.0, hold: 0.85,
+    pos: (u, v, L, W, H) => { const x = (u - 0.5) * L, z = (v - 0.5) * W, a = Math.atan2(z, x), r = Math.hypot(x / L * 2, z / W * 2); return [x, H - 0.8 + 1.8 * r * r * (0.6 + 0.4 * Math.cos(a * 5)), Z0 + z]; },
+    pins: (i, j) => (i === 16 && j === 10) ? 1 : 0 },
+  canopy: { label: 'Canopy', group: 'tent', slack: 1.04, hold: 0,
     shape: (u, v, H) => H,
     pins: (i, j) => ((j === 0 || j === ROWS - 1) && i % 8 === 0) || ((i === 0 || i === COLS - 1) && j === 10) ? 1 : 0 },
-  sag: { label: 'Deep sag', slack: 1.16,
+  sag: { label: 'Deep sag', group: 'tent', slack: 1.16, hold: 0,
     shape: (u, v, H) => H + 0.6,
     pins: (i, j) => ((j === 0 || j === ROWS - 1) && i % 8 === 0) ? 1 : 0 },
-  wave: { label: 'Wave', slack: 1.0,
-    shape: (u, v, H) => H + 0.75 * Math.sin(u * Math.PI * 3),
-    pins: (i, j) => ((j === 0 || j === ROWS - 1) && i % 4 === 0) ? 1 : 0 },
-  sail: { label: 'Sail', slack: 0.97,
+  sail: { label: 'Sail', group: 'tent', slack: 0.97, hold: 0,
     shape: (u, v, H) => H + 1.1 * (u - 0.5) * (v - 0.5) * 4,
     pins: (i, j) => ((i === 0 || i === COLS - 1) && (j === 0 || j === ROWS - 1)) ? 1 : 0 },
-  peaks: { label: 'Peaks', slack: 1.02,
+  peaks: { label: 'Peaks', group: 'tent', slack: 1.02, hold: 0,
     shape: (u, v, H) => H - 0.5 + 1.9 * (Math.exp(-((u - 0.25) ** 2 / 0.008 + (v - 0.5) ** 2 / 0.03)) + Math.exp(-((u - 0.75) ** 2 / 0.008 + (v - 0.5) ** 2 / 0.03))),
     pins: (i, j) => (((j === 0 || j === ROWS - 1) && i % 8 === 0) || ((i === 0 || i === COLS - 1) && j === 10) || (j === 10 && (i === 8 || i === 24))) ? 1 : 0 },
-  tunnel: { label: 'Tunnel', slack: 1.0, arch: true,
+  tunnel: { label: 'Tunnel', group: 'tent', slack: 1.0, hold: 0, arch: true,
     shape: (u, v, H) => WALK + 0.02 + Math.sin(v * Math.PI) * H,
     pins: (i, j) => (j === 0 || j === ROWS - 1) ? 1 : (i % 8 === 0 ? 2 : 0) },
-  awning: { label: 'Awning', slack: 1.02,
+  awning: { label: 'Awning', group: 'tent', slack: 1.02, hold: 0,
     shape: (u, v, H) => H + 1.3 - 2.1 * v,
     pins: (i, j) => ((j === 0 && i % 4 === 0) || (j === ROWS - 1 && i % 8 === 0)) ? 1 : 0 },
-  cloud: { label: 'Cloud', slack: 1.08,
-    shape: (u, v, H) => H + 0.9 * Math.sin(u * 7.1 + 1) * Math.cos(v * 5.3 + 0.4),
-    pins: (i, j) => (i % 8 === 0 && j % 10 === 0) || ((i === 4 || i === 28) && j === 5) || (i === 16 && j === 15) ? 1 : 0 },
 };
 
 function nodeHome(i, j, pr = PRESETS[state.preset]) {
   const u = i / (COLS - 1), v = j / (ROWS - 1);
+  if (pr.pos) return pr.pos(u, v, state.len, state.wid, state.H);
   const x = (u - 0.5) * state.len;
-  if (pr.arch) {
-    const a = v * Math.PI;
-    return [x, pr.shape(u, v, state.H), Z0 - Math.cos(a) * state.wid / 2];
-  }
+  if (pr.arch) return [x, pr.shape(u, v, state.H), Z0 - Math.cos(v * Math.PI) * state.wid / 2];
   return [x, pr.shape(u, v, state.H), Z0 + (v - 0.5) * state.wid];
 }
 
-function applyPreset(name, { setSlack = true } = {}) {
+function computeRest() {
+  for (let e = 0; e < E; e++) {
+    const a = EA[e] * 3, b = EB[e] * 3;
+    REST0[e] = Math.hypot(T[b] - T[a], T[b + 1] - T[a + 1], T[b + 2] - T[a + 2]);
+  }
+}
+function setHold(v) { state.hold = v; $('#hold').value = v; fmt(); }
+
+function applyPreset(name) {
+  pushUndo();
   state.preset = name;
   const pr = PRESETS[name];
-  if (setSlack) { state.slack = pr.slack; $('#slack').value = pr.slack; }
+  state.slack = pr.slack; $('#slack').value = pr.slack;
+  setHold(pr.hold);
   for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
     const k = id(i, j), [x, y, z] = nodeHome(i, j, pr);
-    P[k * 3] = Q[k * 3] = PIN[k * 3] = x;
-    P[k * 3 + 1] = Q[k * 3 + 1] = PIN[k * 3 + 1] = y;
-    P[k * 3 + 2] = Q[k * 3 + 2] = PIN[k * 3 + 2] = z;
+    for (const A of [P, Q, PIN, T]) { A[k * 3] = x; A[k * 3 + 1] = y; A[k * 3 + 2] = z; }
     pinKind[k] = pr.pins(i, j);
   }
-  pinsChanged();
+  alive.fill(1);
+  computeRest();
+  netChanged();
   settle(240);
   syncUI();
 }
 
-// Rescale the whole design (including any poles you moved) when Length / Width / Height change.
+// Rescale the whole design (including sculpting and moved poles) when Length / Width / Height change.
 function rescale(key, value) {
   const old = state[key]; if (old === value) return;
   state[key] = value;
   const f = value / old;
-  const arch = PRESETS[state.preset].arch;
-  for (const A of [P, Q, PIN]) for (let k = 0; k < N; k++) {
+  for (const A of [P, Q, PIN, T]) for (let k = 0; k < N; k++) {
     if (key === 'len') A[k * 3] *= f;
     if (key === 'wid') A[k * 3 + 2] = Z0 + (A[k * 3 + 2] - Z0) * f;
-    if (key === 'H') A[k * 3 + 1] = arch || A[k * 3 + 1] < 0.4 ? WALK + 0.02 + (A[k * 3 + 1] - WALK - 0.02) * f : A[k * 3 + 1] * f;
+    if (key === 'H') A[k * 3 + 1] = FLOOR + (A[k * 3 + 1] - FLOOR) * f;
   }
+  computeRest();
+}
+
+/* undo for shaping (not for clipping) */
+const undoStack = [];
+function pushUndo() {
+  undoStack.push({ T: T.slice(), PIN: PIN.slice(), pin: pinKind.slice(), alive: alive.slice(), preset: state.preset, hold: state.hold });
+  if (undoStack.length > 50) undoStack.shift();
+}
+function undo() {
+  const s = undoStack.pop(); if (!s) return;
+  T.set(s.T); PIN.set(s.PIN); pinKind.set(s.pin); alive.set(s.alive); state.preset = s.preset; setHold(s.hold);
+  computeRest(); netChanged(); syncUI();
 }
 
 const FLOOR = WALK + 0.02, H_STEP = 1 / 120, ITER = 12;
 let acc = 0, time = 0;
 function physicsStep(h) {
-  const d2 = h * h, damp = 0.985, w = state.wind;
-  const rx = state.len / (COLS - 1) * state.slack, rz = (PRESETS[state.preset].arch ? state.wid * Math.PI / 2 : state.wid) / (ROWS - 1) * state.slack;
+  const d2 = h * h, damp = 0.985, w = state.wind, slack = state.slack;
+  const pull = state.hold * state.hold * 0.3;        // how hard each knot is held to the sculpted form
   const gust = 0.55 + 0.45 * Math.sin(time * 0.37) * Math.sin(time * 0.91 + 1.3);
   for (let k = 0; k < N; k++) {
     const o = k * 3;
@@ -455,19 +498,20 @@ function physicsStep(h) {
     const ax = w * gust * (1.6 + Math.sin(time * 1.7 + z * 0.9 + x * 0.3)) * 1.6;
     const ay = -9.8 * (1 + load[k] * 1.6) + w * gust * 7 * Math.sin(time * 2.3 + x * 0.8 + z * 0.6);
     const az = w * gust * 3.5 * Math.sin(time * 1.3 + x * 0.5);
-    P[o] = x + (x - Q[o]) * damp + ax * d2;
-    P[o + 1] = y + (y - Q[o + 1]) * damp + ay * d2;
-    P[o + 2] = z + (z - Q[o + 2]) * damp + az * d2;
+    let nx = x + (x - Q[o]) * damp + ax * d2, ny = y + (y - Q[o + 1]) * damp + ay * d2, nz = z + (z - Q[o + 2]) * damp + az * d2;
+    if (pull) { nx += (T[o] - nx) * pull; ny += (T[o + 1] - ny) * pull; nz += (T[o + 2] - nz) * pull; }
+    P[o] = nx; P[o + 1] = ny; P[o + 2] = nz;
     Q[o] = x; Q[o + 1] = y; Q[o + 2] = z;
   }
   for (let it = 0; it < ITER; it++) {
     const fwd = it % 2 === 0;
     for (let n = 0; n < E; n++) {
       const e = fwd ? n : E - 1 - n;
+      if (!alive[e]) continue;
       const a = EA[e] * 3, b = EB[e] * 3;
       const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2];
       const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      const rest = EX[e] ? rz : rx;
+      const rest = REST0[e] * slack;
       if (dist <= rest || dist === 0) continue;            // rope: resists stretch, never pushes
       const wa = pinKind[EA[e]] ? 0 : 1, wb = pinKind[EB[e]] ? 0 : 1, sum = wa + wb;
       if (!sum) continue;
@@ -502,10 +546,20 @@ function pinsChanged() {
   ropes.instanceColor.needsUpdate = true; knots.instanceColor.needsUpdate = true;
   updateStats();
 }
+// After cutting, mending or undoing: count ropes per knot, drop poles and work left on loose knots.
+function netChanged() {
+  degree.fill(0);
+  for (let e = 0; e < E; e++) if (alive[e]) { degree[EA[e]]++; degree[EB[e]]++; }
+  for (let k = 0; k < N; k++) if (!degree[k] && pinKind[k]) pinKind[k] = 0;
+  for (let i = clips.length - 1; i >= 0; i--) if (!degree[clips[i].node]) removeClip(clips[i]);
+  pinsChanged();
+}
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), _qi = new THREE.Quaternion();
+const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 function drawNet() {
   for (let e = 0; e < E; e++) {
+    if (!alive[e]) { ropes.setMatrixAt(e, ZERO); continue; }
     const a = EA[e] * 3, b = EB[e] * 3;
     _d.set(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]);
     const len = _d.length() || 1e-4; _d.divideScalar(len);
@@ -517,6 +571,7 @@ function drawNet() {
   ropes.instanceMatrix.needsUpdate = true;
   let np = 0;
   for (let k = 0; k < N; k++) {
+    if (!degree[k]) { knots.setMatrixAt(k, ZERO); continue; }
     const o = k * 3, s = pinKind[k] === 1 ? 0.05 : 0.028;
     _m.compose(_p.set(P[o], P[o + 1], P[o + 2]), _qi, _s.set(s, s, s));
     knots.setMatrixAt(k, _m);
@@ -711,7 +766,7 @@ function fillWithWork(n = 18) {
   let tries = 0;
   while (n > 0 && tries++ < 400) {
     const i = 2 + Math.floor(r() * (COLS - 4)), j = 2 + Math.floor(r() * (ROWS - 4)), k = id(i, j);
-    if (used.has(k) || pinKind[k] || P[k * 3 + 1] < 1.6) continue;
+    if (used.has(k) || pinKind[k] || !degree[k] || P[k * 3 + 1] < 1.6) continue;
     let near = false; for (const u of used) { const ui = u % COLS, uj = Math.floor(u / COLS); if (Math.abs(ui - i) < 3 && Math.abs(uj - j) < 3) near = true; }
     if (near) continue;
     used.add(k); addClip(k, arts[Math.floor(r() * arts.length)], faceCamera(k) + (r() - 0.5) * 0.6); n--;
@@ -757,7 +812,11 @@ function updatePeople(dt) {
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), _v = new THREE.Vector3();
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.1, 24), new THREE.MeshBasicMaterial({ color: '#3d2f05', depthTest: false, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
 marker.renderOrder = 10; marker.visible = false; scene.add(marker);
-let hoverNode = -1, drag = null;
+// the sculpt brush: a soft sphere showing how much of the net a stroke moves
+const brushBall = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.MeshBasicMaterial({ color: '#7a5a00', transparent: true, opacity: 0.12, depthWrite: false }));
+const brushRing = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.MeshBasicMaterial({ color: '#5a4512', wireframe: true, transparent: true, opacity: 0.18, depthWrite: false }));
+brushBall.add(brushRing); brushBall.visible = false; brushBall.renderOrder = 9; scene.add(brushBall);
+let hoverNode = -1, drag = null, stroke = null, cutting = null;
 
 function setNDC(e) {
   const b = renderer.domElement.getBoundingClientRect();
@@ -768,6 +827,7 @@ function nearestNode(e, maxPx = 26) {
   const b = setNDC(e);
   let best = -1, bd = maxPx * maxPx;
   for (let k = 0; k < N; k++) {
+    if (!degree[k]) continue;
     _v.set(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]).project(camera);
     if (_v.z > 1) continue;
     const dx = (_v.x - ndc.x) * b.width / 2, dy = (_v.y - ndc.y) * b.height / 2, d = dx * dx + dy * dy;
@@ -783,18 +843,143 @@ function hitPrint(e) {
 
 const HINTS = {
   look: 'Drag to orbit · scroll or pinch to zoom · right-drag to pan',
-  shape: 'Drag a pole to move it, or pull on the net · hold Shift to slide along the ground',
-  pin: 'Click a knot to plant a pole there (it holds the net where it is) · click a pole to take it away',
+  sculpt: {
+    pull: 'Drag any part of the net and the whole area comes with it · Shift slides along the ground · ⌘/Ctrl-Z undoes',
+    puff: 'Drag up to puff the net out into a bubble, down to dent it in · ⌘/Ctrl-Z undoes',
+    smooth: 'Rub over the net to smooth out lumps and creases · ⌘/Ctrl-Z undoes',
+  },
+  poles: 'Click a knot to add or remove a pole · drag a pole to move it, or tug the net and let go',
+  cut: 'Drag across ropes to cut them and change the outline · Shift-drag to mend',
   clip: 'Click a knot to clip the selected work there · click a hung work to unclip it',
 };
 function setTool(t) {
   state.tool = t;
-  document.querySelectorAll('#tools button').forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
-  $('#hint').textContent = HINTS[t];
-  marker.visible = false; hoverNode = -1;
+  document.querySelectorAll('#tools button[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
+  $('#sculpt-opts').hidden = t !== 'sculpt';
+  $('#cut-opts').hidden = t !== 'cut';
+  updateHint();
+  marker.visible = false; brushBall.visible = false; hoverNode = -1;
   renderer.domElement.style.cursor = '';
 }
+function updateHint() {
+  const h = HINTS[state.tool];
+  $('#hint').textContent = typeof h === 'string' ? h : h[state.brush];
+}
+function setBrush(b) {
+  state.brush = b;
+  document.querySelectorAll('#brush button').forEach((x) => x.classList.toggle('on', x.dataset.v === b));
+  updateHint();
+}
 
+function dragPlane(pt, shift) {
+  const n = new THREE.Vector3();
+  if (shift) n.set(0, 1, 0);
+  else { camera.getWorldDirection(n); n.y = 0; if (n.lengthSq() < 1e-4) n.set(0, 0, 1); n.normalize(); }
+  return new THREE.Plane().setFromNormalAndCoplanarPoint(n, pt);
+}
+function planeHit(e, plane) { setNDC(e); ray.setFromCamera(ndc, camera); return ray.ray.intersectPlane(plane, new THREE.Vector3()); }
+
+/* --- sculpting --- */
+function brushWeights(cx, cy, cz, R) {
+  const w = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    const d = Math.hypot(T[k * 3] - cx, T[k * 3 + 1] - cy, T[k * 3 + 2] - cz);
+    if (d < R) w[k] = 0.5 * (1 + Math.cos(Math.PI * d / R));
+  }
+  return w;
+}
+function formNormals(src) {
+  const n = new Float32Array(N * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const at = (i, j) => id(Math.min(COLS - 1, Math.max(0, i)), Math.min(ROWS - 1, Math.max(0, j))) * 3;
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+    const r = at(i + 1, j), l = at(i - 1, j), u = at(i, j + 1), d = at(i, j - 1);
+    a.set(src[r] - src[l], src[r + 1] - src[l + 1], src[r + 2] - src[l + 2]);
+    b.set(src[u] - src[d], src[u + 1] - src[d + 1], src[u + 2] - src[d + 2]);
+    c.crossVectors(b, a).normalize();
+    n.set([c.x, c.y, c.z], id(i, j) * 3);
+  }
+  return n;
+}
+function syncPinsToForm(w) { for (let k = 0; k < N; k++) if (pinKind[k] && w[k] > 0) PIN.set(T.subarray(k * 3, k * 3 + 3), k * 3); }
+function clampForm() { for (let k = 0; k < N; k++) if (T[k * 3 + 1] < FLOOR) T[k * 3 + 1] = FLOOR; }
+
+function startStroke(e, k) {
+  pushUndo();
+  if (state.hold < 0.5) setHold(0.75);   // sculpting needs the net to hold its form
+  const c = [T[k * 3], T[k * 3 + 1], T[k * 3 + 2]];
+  stroke = { k, x0: e.clientX, y0: e.clientY, T0: T.slice(), w: brushWeights(...c, state.brushR), shift: e.shiftKey };
+  if (state.brush === 'pull') { stroke.pt = new THREE.Vector3(...c); stroke.plane = dragPlane(stroke.pt, e.shiftKey); stroke.start = planeHit(e, stroke.plane); }
+  if (state.brush === 'puff') stroke.n = formNormals(T);
+  showBrush(k);
+}
+function moveStroke(e) {
+  const s = stroke;
+  if (state.brush === 'pull') {
+    if (e.shiftKey !== s.shift) { // switch between up/down and along-the-ground mid-stroke
+      s.T0 = T.slice(); s.shift = e.shiftKey; s.pt.set(T[s.k * 3], T[s.k * 3 + 1], T[s.k * 3 + 2]); s.plane = dragPlane(s.pt, s.shift); s.start = planeHit(e, s.plane);
+    }
+    const hit = planeHit(e, s.plane); if (!hit || !s.start) return;
+    const dx = hit.x - s.start.x, dy = hit.y - s.start.y, dz = hit.z - s.start.z;
+    for (let k = 0; k < N; k++) { const w = s.w[k]; if (!w) continue; T[k * 3] = s.T0[k * 3] + dx * w; T[k * 3 + 1] = s.T0[k * 3 + 1] + dy * w; T[k * 3 + 2] = s.T0[k * 3 + 2] + dz * w; }
+  } else if (state.brush === 'puff') {
+    const amt = (s.y0 - e.clientY) * 0.012;
+    for (let k = 0; k < N; k++) { const w = s.w[k]; if (!w) continue; for (let a = 0; a < 3; a++) T[k * 3 + a] = s.T0[k * 3 + a] + s.n[k * 3 + a] * amt * w; }
+  } else {
+    const k0 = nearestNode(e, 80); if (k0 < 0) return;
+    s.k = k0;
+    const w = brushWeights(T[k0 * 3], T[k0 * 3 + 1], T[k0 * 3 + 2], state.brushR); s.w = w;
+    const src = T.slice();
+    for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++) {
+      const k = id(i, j); if (!w[k]) continue;
+      let ax = 0, ay = 0, az = 0, n = 0;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= COLS || jj >= ROWS) continue;
+        const q = id(ii, jj) * 3; ax += src[q]; ay += src[q + 1]; az += src[q + 2]; n++;
+      }
+      const f = w[k] * 0.35;
+      T[k * 3] = lerp(src[k * 3], ax / n, f); T[k * 3 + 1] = lerp(src[k * 3 + 1], ay / n, f); T[k * 3 + 2] = lerp(src[k * 3 + 2], az / n, f);
+    }
+  }
+  clampForm(); syncPinsToForm(s.w); computeRest();
+  showBrush(s.k);
+}
+function showBrush(k) {
+  brushBall.visible = true;
+  brushBall.position.set(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]);
+  brushBall.scale.setScalar(state.brushR);
+}
+
+/* --- cutting --- */
+const SX = new Float32Array(N), SY = new Float32Array(N), SV = new Uint8Array(N);
+function projectAll() {
+  const b = renderer.domElement.getBoundingClientRect();
+  for (let k = 0; k < N; k++) {
+    _v.set(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]).project(camera);
+    SV[k] = _v.z < 1 ? 1 : 0;
+    SX[k] = b.left + (_v.x + 1) / 2 * b.width; SY[k] = b.top + (1 - _v.y) / 2 * b.height;
+  }
+}
+function segDist(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay, l = vx * vx + vy * vy;
+  const t = l ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l)) : 0;
+  return Math.hypot(px - ax - vx * t, py - ay - vy * t);
+}
+function cutAlong(x0, y0, x1, y1, mend) {
+  projectAll();
+  const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3)), tol = mend ? 14 : 5;
+  let changed = false;
+  for (let e = 0; e < E; e++) {
+    if (alive[e] === (mend ? 1 : 0)) continue;
+    const a = EA[e], b = EB[e]; if (!SV[a] || !SV[b]) continue;
+    for (let s = 0; s <= steps; s++) {
+      const px = lerp(x0, x1, s / steps), py = lerp(y0, y1, s / steps);
+      if (segDist(px, py, SX[a], SY[a], SX[b], SY[b]) < tol) { alive[e] = mend ? 1 : 0; changed = true; break; }
+    }
+  }
+  if (changed) netChanged();
+}
+
+/* --- pointer routing --- */
 stage.addEventListener('pointerdown', (e) => {
   if (state.tool === 'look' || e.button !== 0) return;
   let handled = false;
@@ -805,68 +990,73 @@ stage.addEventListener('pointerdown', (e) => {
       const k = nearestNode(e);
       if (k >= 0 && arts[selectedArt]) { addClip(k, arts[selectedArt], faceCamera(k)); handled = true; }
     }
-  } else if (state.tool === 'pin') {
+  } else if (state.tool === 'sculpt') {
+    const k = nearestNode(e, 40);
+    if (k >= 0) { startStroke(e, k); handled = true; }
+  } else if (state.tool === 'cut') {
+    pushUndo();
+    cutting = { x: e.clientX, y: e.clientY, mend: e.shiftKey };
+    cutAlong(e.clientX, e.clientY, e.clientX, e.clientY, cutting.mend);
+    handled = true;
+  } else if (state.tool === 'poles') {
     const k = nearestNode(e);
     if (k >= 0) {
-      if (pinKind[k]) pinKind[k] = 0;
-      else { pinKind[k] = 1; PIN.set(P.subarray(k * 3, k * 3 + 3), k * 3); }
-      pinsChanged(); handled = true;
-    }
-  } else if (state.tool === 'shape') {
-    const k = nearestNode(e);
-    if (k >= 0) {
+      pushUndo();
       const was = pinKind[k];
       if (!was) { pinKind[k] = 1; PIN.set(P.subarray(k * 3, k * 3 + 3), k * 3); }
       const pt = new THREE.Vector3(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]);
-      drag = { k, was, pt, shift: e.shiftKey };
-      makeDragPlane(drag);
-      stage.setPointerCapture(e.pointerId);
+      drag = { k, was, pt, shift: e.shiftKey, plane: dragPlane(pt, e.shiftKey), offset: null, x0: e.clientX, y0: e.clientY, moved: false };
       renderer.domElement.style.cursor = 'grabbing';
       handled = true;
     }
   }
-  if (handled) { e.stopPropagation(); e.preventDefault(); }
+  if (handled) { stage.setPointerCapture(e.pointerId); e.stopPropagation(); e.preventDefault(); }
 }, { capture: true });
 
-function makeDragPlane(d) {
-  const n = new THREE.Vector3();
-  if (d.shift) n.set(0, 1, 0);
-  else { camera.getWorldDirection(n); n.y = 0; if (n.lengthSq() < 1e-4) n.set(0, 0, 1); n.normalize(); }
-  d.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, d.pt);
-  d.offset = null;
-}
-
 stage.addEventListener('pointermove', (e) => {
+  if (stroke) { moveStroke(e); return; }
+  if (cutting) { cutAlong(cutting.x, cutting.y, e.clientX, e.clientY, cutting.mend || e.shiftKey); cutting.x = e.clientX; cutting.y = e.clientY; return; }
   if (drag) {
-    if (e.shiftKey !== drag.shift) { drag.shift = e.shiftKey; drag.pt.set(PIN[drag.k * 3], PIN[drag.k * 3 + 1], PIN[drag.k * 3 + 2]); makeDragPlane(drag); }
-    setNDC(e); ray.setFromCamera(ndc, camera);
-    const hit = ray.ray.intersectPlane(drag.plane, _v);
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    if (e.shiftKey !== drag.shift) { drag.shift = e.shiftKey; drag.pt.set(PIN[drag.k * 3], PIN[drag.k * 3 + 1], PIN[drag.k * 3 + 2]); drag.plane = dragPlane(drag.pt, drag.shift); drag.offset = null; }
+    const hit = planeHit(e, drag.plane);
     if (hit) {
       if (!drag.offset) drag.offset = drag.pt.clone().sub(hit);
       hit.add(drag.offset);
-      PIN[drag.k * 3] = hit.x; PIN[drag.k * 3 + 1] = Math.max(FLOOR, Math.min(9, hit.y)); PIN[drag.k * 3 + 2] = hit.z;
+      PIN[drag.k * 3] = hit.x; PIN[drag.k * 3 + 1] = Math.max(FLOOR, Math.min(12, hit.y)); PIN[drag.k * 3 + 2] = hit.z;
     }
     return;
   }
-  if (state.tool === 'look' || e.buttons) { marker.visible = false; return; }
+  if (state.tool === 'look' || e.buttons) { marker.visible = brushBall.visible = false; return; }
+  if (state.tool === 'cut') { marker.visible = false; renderer.domElement.style.cursor = 'crosshair'; return; }
   const overPrint = state.tool === 'clip' && hitPrint(e);
-  hoverNode = overPrint ? -1 : nearestNode(e);
-  marker.visible = hoverNode >= 0;
-  renderer.domElement.style.cursor = overPrint ? 'not-allowed' : hoverNode >= 0 ? (state.tool === 'shape' ? 'grab' : 'crosshair') : '';
+  hoverNode = overPrint ? -1 : nearestNode(e, state.tool === 'sculpt' ? 40 : 26);
+  if (state.tool === 'sculpt') { marker.visible = false; if (hoverNode >= 0) showBrush(hoverNode); else brushBall.visible = false; }
+  else marker.visible = hoverNode >= 0;
+  renderer.domElement.style.cursor = overPrint ? 'not-allowed' : hoverNode >= 0 ? (state.tool === 'poles' || state.tool === 'sculpt' ? 'grab' : 'crosshair') : '';
 });
-function endDrag(e) {
-  if (!drag) return;
-  if (!drag.was) pinKind[drag.k] = 0;   // let pulled rope spring back; poles stay where you put them
-  pinsChanged();
-  drag = null; renderer.domElement.style.cursor = '';
+function endPointer() {
+  if (stroke) { stroke = null; brushBall.visible = false; }
+  if (cutting) cutting = null;
+  if (drag) {
+    const k = drag.k;
+    if (!drag.moved) pinKind[k] = drag.was ? 0 : 1;          // a click adds or removes a pole
+    else if (!drag.was) pinKind[k] = 0;                      // tugged rope springs back
+    if (pinKind[k]) T.set(PIN.subarray(k * 3, k * 3 + 3), k * 3);
+    pinsChanged();
+    drag = null; renderer.domElement.style.cursor = '';
+  }
 }
-stage.addEventListener('pointerup', endDrag);
-stage.addEventListener('pointercancel', endDrag);
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
 
 addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if (e.target.matches('input')) return;
-  const t = { 1: 'look', 2: 'shape', 3: 'pin', 4: 'clip' }[e.key];
+  const t = { 1: 'look', 2: 'sculpt', 3: 'poles', 4: 'cut', 5: 'clip' }[e.key];
   if (t) setTool(t);
+  if (e.key === '[' || e.key === ']') { const v = Math.min(4, Math.max(0.5, state.brushR + (e.key === ']' ? 0.25 : -0.25))); state.brushR = v; $('#brushR').value = v; }
 });
 
 /* ---------- UI ---------- */
@@ -877,9 +1067,10 @@ function updateStats() {
 function fmt() {
   $('#len-o').textContent = `${state.len} m`; $('#wid-o').textContent = `${state.wid} m`; $('#hgt-o').textContent = `${state.H.toFixed(1)} m`;
   $('#slack-o').textContent = `${Math.round((state.slack - 1) * 100)}%`; $('#wind-o').textContent = state.wind < 0.05 ? 'still' : state.wind < 0.4 ? 'breeze' : state.wind < 0.75 ? 'gusty' : 'blustery';
+  $('#hold-o').textContent = state.hold < 0.15 ? 'hangs free' : state.hold < 0.6 ? 'soft' : state.hold < 0.9 ? 'holds its form' : 'rigid';
 }
 function syncUI() {
-  document.querySelectorAll('#presets button').forEach((b) => b.classList.toggle('on', b.dataset.v === state.preset));
+  document.querySelectorAll('.presets button').forEach((b) => b.classList.toggle('on', b.dataset.v === state.preset));
   document.querySelectorAll('#places button').forEach((b) => b.classList.toggle('on', b.dataset.v === place.slug));
   const hasPhoto = !!place.photo;
   const pb = document.querySelector('#backdrop [data-v=photo]'); pb.disabled = !hasPhoto;
@@ -913,10 +1104,14 @@ function applyWash() {
 function buildUI() {
   const places = $('#places');
   for (const p of PLACES) { const b = document.createElement('button'); b.textContent = p.name; b.dataset.v = p.slug; b.onclick = () => setPlace(p.slug); places.append(b); }
-  const presets = $('#presets');
-  for (const [k, p] of Object.entries(PRESETS)) { const b = document.createElement('button'); b.textContent = p.label; b.dataset.v = k; b.onclick = () => applyPreset(k); presets.append(b); }
+  for (const [k, p] of Object.entries(PRESETS)) { const b = document.createElement('button'); b.textContent = p.label; b.dataset.v = k; b.onclick = () => applyPreset(k); $(p.group === 'form' ? '#forms' : '#tents').append(b); }
+  document.querySelectorAll('#brush button').forEach((b) => b.onclick = () => setBrush(b.dataset.v));
+  $('#brushR').oninput = (e) => { state.brushR = +e.target.value; };
+  $('#hold').oninput = (e) => { state.hold = +e.target.value; fmt(); };
+  $('#undo').onclick = undo;
+  $('#mend').onclick = () => { pushUndo(); alive.fill(1); netChanged(); };
   document.querySelectorAll('#backdrop button').forEach((b) => b.onclick = () => { state.backdrop = b.dataset.v; applyBackdrop(); });
-  document.querySelectorAll('#tools button').forEach((b) => b.onclick = () => setTool(b.dataset.tool));
+  document.querySelectorAll('#tools button[data-tool]').forEach((b) => b.onclick = () => setTool(b.dataset.tool));
 
   $('#upload-photo').onchange = (e) => {
     const f = e.target.files[0]; if (!f) return;
@@ -984,12 +1179,14 @@ try { await Promise.race([document.fonts.load('700 40px "Space Grotesk"'), new P
 makePrints();
 buildUI();
 renderTray();
-setTool('clip');
+setTool('sculpt');
+setBrush('pull');
 resize();
 homeView();
 applyWash();
 setPlace('times-square');
-applyPreset('canopy');
+applyPreset('ribbon');
+undoStack.length = 0;
 for (const p of PLACES) tryLoadPhoto(p);
 fillWithWork(12);
 
