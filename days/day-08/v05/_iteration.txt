@@ -1,0 +1,1 @@
+2026-11-28 09:42	Make the box LUBOV red with LUBOV on the front in an outlined Roman serif, and use that same font (Cinzel) across the whole site

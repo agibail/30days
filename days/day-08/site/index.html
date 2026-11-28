@@ -6,7 +6,7 @@
 <title>Day 08 · Fran Memory Box</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Instrument+Serif:ital@0;1&family=Courier+Prime&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: light;
@@ -19,7 +19,7 @@
   html, body { margin: 0; background: var(--bg); color: var(--ink); }
   body {
     min-height: 100vh;
-    font: 15px/1.5 "Courier Prime", ui-monospace, monospace;
+    font: 15px/1.5 "Cinzel", "Trajan Pro", serif;
     display: flex; flex-direction: column; align-items: center;
     overflow-x: hidden;
     background:
@@ -28,7 +28,16 @@
   }
   header { text-align: center; padding: 28px 16px 0; }
   header .day { margin: 0; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
-  h1 { margin: 2px 0 0; font: italic 400 clamp(40px, 9vw, 64px)/1 "Instrument Serif", Georgia, serif; letter-spacing: -.01em; }
+  h1 {
+    position: relative; isolation: isolate;
+    margin: 6px 0 0; font: 400 clamp(34px, 8vw, 58px)/1.05 "Cinzel", serif; letter-spacing: .01em;
+    color: var(--bg); -webkit-text-stroke: 1px var(--ink);
+  }
+  h1::before {               /* the second, offset outline */
+    content: attr(data-text); position: absolute; inset: 0; z-index: -1;
+    transform: translate(-.05em, .035em);
+    color: var(--bg); -webkit-text-stroke: 1px var(--ink);
+  }
   .count { margin: 8px 0 0; color: var(--muted); font-size: 13px; min-height: 1.5em; }
 
   /* ---------- scene ---------- */
@@ -78,12 +87,12 @@
   .card .top {
     position: absolute; left: 5cqw; right: 5cqw; top: 4.6cqw;
     display: flex; justify-content: space-between; align-items: baseline;
-    font: 3cqw/1 "Courier Prime", monospace; color: #8a8378; letter-spacing: .08em; text-transform: uppercase;
+    font: 3cqw/1 "Cinzel", serif; color: #8a8378; letter-spacing: .08em; text-transform: uppercase;
   }
   .card textarea {
     position: absolute; left: 5cqw; right: 5cqw; top: 17.6cqw; height: calc(7.4cqw * 4);
     margin: 0; padding: 0; border: 0; outline: none; resize: none; background: transparent;
-    font: 600 5.6cqw/7.4cqw "Caveat", "Bradley Hand", cursive; color: #233a6b;
+    font: 500 4.3cqw/7.4cqw "Cinzel", serif; color: #233a6b;
     overflow: hidden;
     cursor: text;
   }
@@ -91,11 +100,11 @@
   .card .from {
     position: absolute; right: 5cqw; bottom: 3.4cqw; width: 42%;
     display: flex; align-items: baseline; gap: 1.5cqw;
-    font: 3cqw/1 "Courier Prime", monospace; color: #8a8378; text-transform: uppercase; letter-spacing: .08em;
+    font: 3cqw/1 "Cinzel", serif; color: #8a8378; text-transform: uppercase; letter-spacing: .08em;
   }
   .card .from input {
     flex: 1; min-width: 0; border: 0; outline: none; background: transparent; padding: 0;
-    font: 600 5cqw/1 "Caveat", cursive; color: #233a6b; text-transform: none; letter-spacing: 0;
+    font: 500 4cqw/1 "Cinzel", serif; color: #233a6b; text-transform: none; letter-spacing: 0;
     border-bottom: 1px dashed #c9c3b8;
   }
   .card.nope { animation: nope .4s; }
@@ -128,7 +137,7 @@
   .inside.open { display: flex; animation: fade .3s; }
   @keyframes fade { from { opacity: 0 } }
   .inside header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: min(960px, 100%); margin: 0 auto; padding: 24px 16px 8px; text-align: left; }
-  .inside h2 { margin: 0; font: italic 400 34px/1 "Instrument Serif", serif; }
+  .inside h2 { margin: 0; font: 400 30px/1.1 "Cinzel", serif; }
   .inside .close { color: #c9c1b4; }
   .pile { width: min(960px, 100%); margin: 0 auto; padding: 16px 16px 64px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 22px; }
   .pile .empty { grid-column: 1 / -1; text-align: center; color: #9a948a; padding: 60px 0; }
@@ -139,9 +148,9 @@
     animation: deal .45s backwards cubic-bezier(.2,.8,.3,1.1);
   }
   @keyframes deal { from { opacity: 0; transform: translateY(30px) rotate(0deg) } }
-  .mini .top { position: absolute; left: 5cqw; right: 5cqw; top: 4.6cqw; display: flex; justify-content: space-between; font: 3.2cqw/1 "Courier Prime", monospace; color: #8a8378; text-transform: uppercase; letter-spacing: .08em; }
-  .mini p { position: absolute; left: 5cqw; right: 5cqw; top: 17.6cqw; margin: 0; font: 600 5.6cqw/7.4cqw "Caveat", cursive; white-space: pre-wrap; overflow-wrap: anywhere; max-height: calc(7.4cqw * 4); overflow: hidden; }
-  .mini .by { position: absolute; right: 5cqw; bottom: 3.4cqw; font: 600 5cqw/1 "Caveat", cursive; }
+  .mini .top { position: absolute; left: 5cqw; right: 5cqw; top: 4.6cqw; display: flex; justify-content: space-between; font: 3.2cqw/1 "Cinzel", serif; color: #8a8378; text-transform: uppercase; letter-spacing: .08em; }
+  .mini p { position: absolute; left: 5cqw; right: 5cqw; top: 17.6cqw; margin: 0; font: 500 4.3cqw/7.4cqw "Cinzel", serif; white-space: pre-wrap; overflow-wrap: anywhere; max-height: calc(7.4cqw * 4); overflow: hidden; }
+  .mini .by { position: absolute; right: 5cqw; bottom: 3.4cqw; font: 500 4cqw/1 "Cinzel", serif; }
 
   @media (prefers-reduced-motion: reduce) { .box.thunk, .mini, .inside.open { animation: none; } }
 </style>
@@ -150,7 +159,7 @@
 
 <header>
   <p class="day">Day 08</p>
-  <h1>Fran Memory Box</h1>
+  <h1 data-text="Fran Memory Box">Fran Memory Box</h1>
   <p class="count" id="count"></p>
 </header>
 
@@ -163,24 +172,24 @@
         <feDiffuseLighting in="n" surfaceScale="1.6" lighting-color="#fff" result="lit">
           <feDistantLight azimuth="235" elevation="55"/>
         </feDiffuseLighting>
-        <feColorMatrix in="lit" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  .14 0 0 0 -.09" result="bumps"/>
+        <feColorMatrix in="lit" type="matrix" values="0 0 0 0 1  0 0 0 0 .55  0 0 0 0 .45  .1 0 0 0 -.07" result="bumps"/>
         <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="9" result="s"/>
-        <feColorMatrix in="s" type="matrix" values="0 0 0 0 .7  0 0 0 0 .7  0 0 0 0 .72  0 0 0 14 -11.6" result="speck"/>
+        <feColorMatrix in="s" type="matrix" values="0 0 0 0 .35  0 0 0 0 .05  0 0 0 0 0  0 0 0 14 -11.9" result="speck"/>
         <feComposite in="speck" in2="SourceGraphic" operator="in" result="speckIn"/>
         <feComposite in="bumps" in2="SourceGraphic" operator="in" result="bumpsIn"/>
         <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="bumpsIn"/><feMergeNode in="speckIn"/></feMerge>
       </filter>
       <linearGradient id="gTop" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#2b2b2e"/><stop offset=".55" stop-color="#202023"/><stop offset="1" stop-color="#2c2c30"/>
+        <stop offset="0" stop-color="#ee2d12"/><stop offset=".55" stop-color="#e3230a"/><stop offset="1" stop-color="#ef3016"/>
       </linearGradient>
       <linearGradient id="gBand" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#3a3a3e"/><stop offset=".25" stop-color="#1d1d20"/><stop offset="1" stop-color="#141416"/>
+        <stop offset="0" stop-color="#ff5b3d"/><stop offset=".25" stop-color="#dc2009"/><stop offset="1" stop-color="#c41b05"/>
       </linearGradient>
       <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#19191b"/><stop offset=".5" stop-color="#121214"/><stop offset="1" stop-color="#0c0c0d"/>
+        <stop offset="0" stop-color="#e8200a"/><stop offset=".5" stop-color="#dd1e07"/><stop offset="1" stop-color="#c81a05"/>
       </linearGradient>
       <linearGradient id="gPocket" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#121214"/><stop offset=".55" stop-color="#18171a"/><stop offset="1" stop-color="#0d0d0e"/>
+        <stop offset="0" stop-color="#d81e07"/><stop offset=".55" stop-color="#e5230b"/><stop offset="1" stop-color="#c01904"/>
       </linearGradient>
       <linearGradient id="gSheen" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity="0"/>
@@ -205,13 +214,19 @@
     <path d="M96 205 L504 205 L498 588 L102 588 Z" fill="url(#gSheen)"/>
     <path d="M97 210 L102 586" stroke="#fff" stroke-opacity=".07" stroke-width="1.2"/>
 
+    <!-- LUBOV, in outline with an offset second outline like the logo -->
+    <g font-family="Cinzel, 'Trajan Pro', serif" font-size="84" font-weight="400" text-anchor="middle" stroke="#1a0503" stroke-width="1.25" fill="#e3200a" stroke-linejoin="round">
+      <text x="296" y="335.5" vector-effect="non-scaling-stroke">LUBOV</text>
+      <text x="300" y="332" vector-effect="non-scaling-stroke">LUBOV</text>
+    </g>
+
     <!-- lid: top face -->
     <path id="lidTop" d="M116 62 L484 62 L516 174 L84 174 Z" fill="url(#gTop)" filter="url(#hammer)"/>
     <!-- hinge along the back edge -->
-    <g stroke="#3c3c41" stroke-width="3" stroke-linecap="round">
+    <g stroke="#a91603" stroke-width="3" stroke-linecap="round">
       <path d="M150 61 h44 M216 61 h44 M282 61 h36 M340 61 h44 M406 61 h44"/>
     </g>
-    <path d="M116 62 L484 62" stroke="#4a4a50" stroke-width="1.5"/>
+    <path d="M116 62 L484 62" stroke="#ff7055" stroke-width="1.5"/>
     <path d="M116 62 L84 174 M484 62 L516 174" stroke="#fff" stroke-opacity=".08" stroke-width="1"/>
 
     <!-- slot: slit with a round opening in the middle -->

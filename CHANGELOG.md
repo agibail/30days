@@ -3,6 +3,7 @@
 Every change to the 30 Days project, newest first. Entries are added by `./30 save`.
 
 <!-- new entries go below this line -->
+- 2026-11-28 09:42 · **Day 08** · Make the box LUBOV red with LUBOV on the front in an outlined Roman serif, and use that same font (Cinzel) across the whole site
 - 2026-11-28 09:39 · **Day 03** · Colours from my favourite thrift store, Red White & Blue in Hialeah: store grey and white, raspberry, teal and mustard, with a stripe of rack colours
 - 2026-11-12 21:06 · **Day 08** · Rename to Fran Memory Box
 - 2026-11-12 20:54 · **Day 08** · Fit the lid snugly onto the box instead of overhanging it
