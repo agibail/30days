@@ -3,6 +3,7 @@
 Every change to the 30 Days project, newest first. Entries are added by `./30 save`.
 
 <!-- new entries go below this line -->
+- 2026-11-28 10:08 · **Day 29** · Yellow Net: a 3D, moldable yellow rope canopy over NYC sidewalks (Times Square, Washington Sq, Flatiron, DUMBO) where you clip up prints with yellow binder clips; add Google Earth screenshots as yellow-washed backdrops
 - 2026-11-28 09:54 · **Day 03** · Archive catalogue layout: numbered records with a big photo, full details, match bar and actions on each row; search tools in a bar across the top
 - 2026-11-28 09:50 · **Day 08** · Darker, crisper LUBOV lines
 - 2026-11-28 09:49 · **Day 08** · Closer LUBOV lettering: switch the whole site to Gilda Display and draw LUBOV and the title as outlines with an engraved inline inside each stroke

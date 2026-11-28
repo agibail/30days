@@ -1,5 +1,5 @@
 window.MANIFEST = {
-  "generated": "2026-11-28 09:54",
+  "generated": "2026-11-28 10:08",
   "start": "2026-10-30",
   "total": 30,
   "repo": "https://github.com/agibail/30days",
@@ -88,6 +88,18 @@ window.MANIFEST = {
      "site": "days/day-14/site/index.html", "link": "day-14/",
      "media": [],
      "iterations": [{"id": "v01", "path": "days/day-14/v01/index.html", "date": "2026-11-12 19:54", "note": "Cheapest Cart NYC: type your grocery list and see the cheapest NYC supermarket, the best two-stop split and the rock-bottom total, across 13 chains with a borough filter and editable estimated prices"}, {"id": "v02", "path": "days/day-14/v02/index.html", "date": "2026-11-12 20:11", "note": "Rename to \"in my grocery bag\""}],
-     "log": [{"date": "2026-11-12 20:11", "msg": "Rename to \"in my grocery bag\""}, {"date": "2026-11-12 19:54", "msg": "Cheapest Cart NYC: type your grocery list and see the cheapest NYC supermarket, the best two-stop split and the rock-bottom total, across 13 chains with a borough filter and editable estimated prices"}]}
+     "log": [{"date": "2026-11-12 20:11", "msg": "Rename to \"in my grocery bag\""}, {"date": "2026-11-12 19:54", "msg": "Cheapest Cart NYC: type your grocery list and see the cheapest NYC supermarket, the best two-stop split and the rock-bottom total, across 13 chains with a borough filter and editable estimated prices"}]},
+    {"day": 29, "slug": "day-29", "title": "Yellow Net", "date": "2026-11-28", "type": "website",
+     "notes": "A digital model of a public art proposal: a warm yellow rope net that canopies over a New York sidewalk, where anyone can hang their artwork and prints with yellow binder clips.\n\n**What you can do**\n- **Mold** the net: drag a pole to move it, or pull on the rope and let it spring back. Shift slides along the ground.\n- **Pole**: click any knot to plant a new pole there, or click a pole to take it away.\n- **Clip**: pick a print from the tray (or add your own images) and click a knot to clip it up. Click a hanging print to unclip it.\n- Start from a shape: canopy, deep sag, wave, sail, peaks, tunnel, awning, cloud. Change length, width, height, slack and wind.\n- Four places: Times Square, Washington Square, Flatiron, DUMBO, all washed in yellow.\n\n**Google Earth backdrops**\nScreenshot a street-level view in Google Earth and either add it with the \"Add a Google Earth screenshot\" button, or save it into `media/` as `times-square.jpg`, `washington-square.jpg`, `flatiron.jpg` or `dumbo.jpg` (png works too). Those load automatically, get washed yellow, and wrap behind the net. \"Photo height\" lines up the horizon.\n\n**Tools:** Three.js, a small rope simulation (Verlet cloth where ropes only resist stretching, so they sag like real rope), canvas-drawn prints and building textures.",
+     "site": "days/day-29/site/index.html", "link": "day-29/",
+     "media": [],
+     "iterations": [{"id": "v01", "path": "days/day-29/v01/index.html", "date": "2026-11-28 10:08", "note": "Yellow Net: a 3D, moldable yellow rope canopy over NYC sidewalks (Times Square, Washington Sq, Flatiron, DUMBO) where you clip up prints with yellow binder clips; add Google Earth screenshots as yellow-washed backdrops"}],
+     "log": [{"date": "2026-11-28 10:08", "msg": "Yellow Net: a 3D, moldable yellow rope canopy over NYC sidewalks (Times Square, Washington Sq, Flatiron, DUMBO) where you clip up prints with yellow binder clips; add Google Earth screenshots as yellow-washed backdrops"}]},
+    {"day": 30, "slug": "day-30", "title": "yello", "date": "2026-11-28", "type": "website",
+     "notes": "A portfolio site for **yello**, an anonymous artist working in New York. Three tabs: **net** (documentation of the yellow net installations from day 29, nets over the sidewalk that anyone can clip work onto with yellow binder clips), **graffiti** (photographs of street work), and **info**.\n\n**Tools:** plain HTML, CSS and JS. No fonts, analytics, CDNs or embeds, the same rule as spikked: a Content-Security-Policy in the page makes the browser refuse anything from another host, and links carry no referrer. Until photos arrive, each net piece shows a drawn sketch of a net with clipped papers, generated from its id.\n\n## Adding work\n\n1. Put photos in `media/net/` or `media/graffiti/`.\n2. Add a line for each in `site/works.js` (examples are in the comments there).\n\n## Staying anonymous\n\n- **Strip photo metadata first.** Phone photos carry GPS coordinates, the phone model and the exact time. Graffiti photos with GPS are evidence of where and when.\n- Places: borough or \"new york\" only. Dates: month or year only.\n- Check every frame for faces, tattoos, hands, reflections, your phone or a recognisable bag.\n- This page lives in the 30 days repo, so on GitHub it sits under the account that owns that repo. For full anonymity, yello's real site should be hosted from a separate account with no link back.",
+     "site": "days/day-30/site/index.html", "link": "day-30/",
+     "media": [],
+     "iterations": [],
+     "log": []}
   ]
 };

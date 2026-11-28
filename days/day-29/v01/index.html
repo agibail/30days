@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Day 29 · Yellow Net</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage" aria-label="3D view of the yellow net"></div>
+
+  <header class="title">
+    <div class="eyebrow">Day 29 · public art proposal</div>
+    <h1>Yellow Net</h1>
+    <p>A canopy over the sidewalk where anyone can clip up their work with warm yellow binder clips.</p>
+  </header>
+
+  <button id="panel-toggle" class="panel-toggle" aria-expanded="true" aria-controls="panel">Controls</button>
+
+  <aside id="panel" class="panel">
+    <section>
+      <h2>Place</h2>
+      <div class="chips" id="places"></div>
+      <div class="seg" id="backdrop" role="group" aria-label="Backdrop">
+        <button data-v="model" class="on">3D model</button>
+        <button data-v="photo">Google Earth</button>
+      </div>
+      <label class="file-btn">
+        <input type="file" id="upload-photo" accept="image/*">
+        <span>＋ Add a Google Earth screenshot</span>
+      </label>
+      <p class="note" id="photo-note">Screenshot a Google Earth street-level view and add it here. It gets washed in yellow and wrapped behind the net.</p>
+      <div class="row" id="photoY-row" hidden>
+        <label for="photoY">Photo height</label>
+        <input type="range" id="photoY" min="-30" max="10" step="0.5" value="-6">
+      </div>
+      <div class="row">
+        <label for="wash">Yellow wash</label>
+        <input type="range" id="wash" min="0" max="1" step="0.01" value="0.8">
+      </div>
+    </section>
+
+    <section>
+      <h2>Net shape</h2>
+      <div class="chips" id="presets"></div>
+      <div class="row"><label for="len">Length <output id="len-o"></output></label><input type="range" id="len" min="4" max="14" step="0.5" value="8"></div>
+      <div class="row"><label for="wid">Width <output id="wid-o"></output></label><input type="range" id="wid" min="2.5" max="7" step="0.25" value="5"></div>
+      <div class="row"><label for="hgt">Height <output id="hgt-o"></output></label><input type="range" id="hgt" min="2.4" max="5.5" step="0.1" value="3.2"></div>
+      <div class="row"><label for="slack">Slack <output id="slack-o"></output></label><input type="range" id="slack" min="0.94" max="1.3" step="0.01" value="1.04"></div>
+      <div class="row"><label for="wind">Wind <output id="wind-o"></output></label><input type="range" id="wind" min="0" max="1" step="0.01" value="0.25"></div>
+    </section>
+
+    <section>
+      <h2>Scene</h2>
+      <label class="check"><input type="checkbox" id="people" checked> People walking under it</label>
+      <div class="btns">
+        <button id="save">Save image</button>
+        <button id="reset-view">Reset view</button>
+      </div>
+    </section>
+  </aside>
+
+  <div id="dock" class="dock">
+    <div class="tools" id="tools" role="toolbar" aria-label="Tools">
+      <button data-tool="look"><kbd>1</kbd>Look</button>
+      <button data-tool="shape"><kbd>2</kbd>Mold</button>
+      <button data-tool="pin"><kbd>3</kbd>Pole</button>
+      <button data-tool="clip" class="on"><kbd>4</kbd>Clip</button>
+    </div>
+    <p class="hint" id="hint"></p>
+    <div class="tray-wrap">
+      <div class="tray" id="tray" aria-label="Works to clip up"></div>
+      <div class="actions">
+        <button id="fill">Fill with work</button>
+        <button id="clear">Unclip all</button>
+        <span id="stats"></span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
