@@ -1,0 +1,1 @@
+2026-12-03 08:54	What to Wear NYC: a weather-app-style page that reads today's NYC forecast and suggests a top, layer, bottom, shoes and what to bring; tap any of the 10 days to dress for it

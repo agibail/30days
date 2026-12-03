@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Day 16 · What to Wear NYC</title>
+  <meta name="theme-color" content="#3a6fb0">
+  <style>
+    :root {
+      --sky-a: #3a6fb0; --sky-b: #8fb6e0;
+      --card: rgba(255,255,255,.14);
+      --line: rgba(255,255,255,.22);
+      --dim: rgba(255,255,255,.62);
+      --rain: #8ed1ff;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh; color: #fff;
+      background: linear-gradient(180deg, var(--sky-a) 0%, var(--sky-b) 100%) fixed;
+      background-color: var(--sky-a);
+      font: 16px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background .6s;
+    }
+    main { max-width: 440px; margin: 0 auto; padding: 56px 16px 48px; }
+
+    /* hero */
+    .hero { text-align: center; margin-bottom: 40px; }
+    .city { font-size: 32px; font-weight: 400; margin: 0; letter-spacing: .01em; }
+    .temp { font-size: 96px; font-weight: 200; line-height: 1; margin: 2px 0 0 18px; }
+    .cond { font-size: 20px; font-weight: 500; color: var(--dim); }
+    .hilo { font-size: 20px; font-weight: 500; }
+
+    /* cards */
+    .card {
+      background: var(--card); border-radius: 16px; margin-bottom: 10px;
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    }
+    .label {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+      color: var(--dim); padding: 12px 14px 8px;
+    }
+    .label svg { width: 13px; height: 13px; flex: none; }
+    .rule { border-top: 1px solid var(--line); margin: 0 14px; }
+
+    .summary { padding: 12px 14px 12px; font-size: 15px; }
+
+    /* hourly */
+    .hours { display: flex; overflow-x: auto; padding: 10px 6px 14px; scrollbar-width: none; }
+    .hours::-webkit-scrollbar { display: none; }
+    .hour { flex: none; width: 54px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; }
+    .hour .t { font-size: 14px; }
+    .hour .ic { height: 38px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .hour .ic svg { width: 26px; height: 26px; }
+    .pct { font-size: 11px; font-weight: 600; color: var(--rain); }
+
+    /* tile grid */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .grid .card { margin: 0; aspect-ratio: 1 / 1; display: flex; flex-direction: column; }
+    .tile-body { padding: 0 14px 14px; display: flex; flex-direction: column; flex: 1; }
+    .big { font-size: 26px; font-weight: 400; line-height: 1.15; }
+    .note { margin-top: auto; font-size: 13px; }
+
+    /* daily */
+    .days { padding: 0 14px 4px; }
+    .day {
+      display: grid; grid-template-columns: 72px 34px 38px 1fr 38px; align-items: center; gap: 8px;
+      padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer;
+      font-size: 17px; font-weight: 500; background: none; border-left: 0; border-right: 0; border-bottom: 0;
+      color: inherit; width: 100%; text-align: left; font-family: inherit;
+    }
+    .day:first-child { border-top: 0; }
+    .day .wear { display: block; font-size: 12px; font-weight: 500; color: var(--dim); }
+    .day .ic { display: flex; flex-direction: column; align-items: center; }
+    .day .ic svg { width: 24px; height: 24px; }
+    .day .lo { color: var(--dim); text-align: right; }
+    .day .hi { text-align: right; }
+    .day[aria-pressed="true"] .name { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+    .bar { position: relative; height: 4px; border-radius: 2px; background: rgba(0,0,0,.18); }
+    .bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: linear-gradient(90deg, #8fd3f4, #f9d56e); }
+
+    .foot { text-align: center; font-size: 12px; color: var(--dim); margin-top: 22px; }
+    .foot a { color: inherit; }
+    .err { text-align: center; padding: 40px 0; color: var(--dim); }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="hero">
+      <h1 class="city">New York</h1>
+      <div class="temp" id="temp">--°</div>
+      <div class="cond" id="cond">Loading</div>
+      <div class="hilo" id="hilo">&nbsp;</div>
+    </section>
+
+    <section class="card">
+      <div class="label" id="wearLabel"></div>
+      <div class="summary" id="summary">Checking the sky over the city…</div>
+      <div class="rule"></div>
+      <div class="hours" id="hours"></div>
+    </section>
+
+    <section class="grid" id="tiles"></section>
+
+    <section class="card">
+      <div class="label" id="daysLabel"></div>
+      <div class="days" id="days"></div>
+    </section>
+
+    <p class="foot">Weather from <a href="https://open-meteo.com/">Open-Meteo</a> · tap a day to dress for it</p>
+  </main>
+
+<script>
+const LAT = 40.7128, LON = -74.006, TZ = 'America/New_York';
+
+/* ---------- tiny icons ---------- */
+const sun   = (x=12,y=12,r=4.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffd54a"/>`;
+const moon  = `<path d="M15.5 4.5a7 7 0 1 0 4 12.4A7.5 7.5 0 0 1 15.5 4.5z" fill="#f1f1f6"/>`;
+const cloud = (dy=0,c='#fff') => `<path transform="translate(0 ${dy})" d="M7 18h10.5a3.8 3.8 0 0 0 .4-7.6A5.3 5.3 0 0 0 7.8 9.3 4.4 4.4 0 0 0 7 18z" fill="${c}"/>`;
+const drops = `<path d="M8.5 19.5l-1 2.5M12.5 19.5l-1 2.5M16.5 19.5l-1 2.5" stroke="#8ed1ff" stroke-width="1.6" stroke-linecap="round"/>`;
+const flakes = `<g fill="#fff"><circle cx="8" cy="21" r="1.1"/><circle cx="12" cy="22" r="1.1"/><circle cx="16" cy="21" r="1.1"/></g>`;
+const bolt  = `<path d="M12.5 17l-2 3.5h2.2l-1.2 3 3.5-4.3h-2.2l1.2-2.2z" fill="#ffd54a"/>`;
+const fog   = `<path d="M5 20h14M7 22.5h10" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>`;
+const svg = (inner) => `<svg viewBox="0 0 24 25" aria-hidden="true">${inner}</svg>`;
+
+function kind(code) {
+  if (code === 0) return 'clear';
+  if (code <= 2) return 'partly';
+  if (code === 3) return 'cloudy';
+  if (code <= 48) return 'fog';
+  if (code <= 57) return 'drizzle';
+  if (code <= 67) return 'rain';
+  if (code <= 77) return 'snow';
+  if (code <= 82) return 'rain';
+  if (code <= 86) return 'snow';
+  return 'storm';
+}
+const NAMES = { clear:'Clear', partly:'Partly Cloudy', cloudy:'Cloudy', fog:'Foggy', drizzle:'Drizzle', rain:'Rain', snow:'Snow', storm:'Thunderstorms' };
+function icon(code, day=true) {
+  const k = kind(code);
+  if (k === 'clear')  return svg(day ? sun(12,12,5.2) : moon);
+  if (k === 'partly') return svg((day ? sun(9,8,4) : `<g transform="translate(-4 -3) scale(.8)">${moon}</g>`) + cloud(2));
+  if (k === 'cloudy') return svg(cloud(-2,'#e6ebf2') + cloud(1));
+  if (k === 'fog')    return svg(cloud(-3) + fog);
+  if (k === 'drizzle'||k === 'rain') return svg(cloud(-3) + drops);
+  if (k === 'snow')   return svg(cloud(-3) + flakes);
+  return svg(cloud(-4) + bolt);
+}
+const lbl = (path, text) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${path}</svg>${text}`;
+const I = {
+  hanger: '<path d="M8 4.5a1.5 1.5 0 1 1 1.5 1.5L8 7l-6 4.5h12L8 7"/>',
+  cal:    '<rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5 1.5v3M11 1.5v3"/>',
+  shirt:  '<path d="M5.5 2 2 4l1.5 3 1.5-.8V14h6V6.2l1.5.8L14 4l-3.5-2a2.5 2.5 0 0 1-5 0z"/>',
+  coat:   '<path d="M5.5 2 3 3.5v10.5h4V7L5.5 2zM10.5 2 13 3.5v10.5H9V7l1.5-5zM5.5 2 8 5l2.5-3"/>',
+  pants:  '<path d="M4 2h8l1 12h-3.5L8 6.5 6.5 14H3L4 2z"/>',
+  shoe:   '<path d="M2 11V5h4l1.5 2.5L13 9a1.5 1.5 0 0 1 1 1.4V11zM2 13h12"/>',
+  bag:    '<path d="M3 5.5h10l-1 8.5H4zM6 5.5V4a2 2 0 0 1 4 0v1.5"/>',
+  therm:  '<path d="M8 2a1.5 1.5 0 0 0-1.5 1.5v6.2a3 3 0 1 0 3 0V3.5A1.5 1.5 0 0 0 8 2z"/>',
+};
+
+/* ---------- outfit rules (feels-like °F) ---------- */
+function dress(w) {
+  const { hi, lo, rain, snow, wind, uv } = w;
+  const wet = rain >= 50;
+  let top, topNote, bottom, bottomNote, outer, outerNote, shoes, shoesNote, word;
+
+  if (hi >= 82)      { top = 'Tank or linen tee'; topNote = 'Loose and light. The subway platforms will be hotter.'; }
+  else if (hi >= 70) { top = 'T‑shirt';           topNote = 'Short sleeves all day.'; }
+  else if (hi >= 60) { top = 'Long‑sleeve tee';   topNote = 'Or a tee with an overshirt.'; }
+  else if (hi >= 50) { top = 'Light sweater';     topNote = 'Cotton knit or a flannel.'; }
+  else if (hi >= 38) { top = 'Warm sweater';      topNote = 'Wool or a thick knit.'; }
+  else               { top = 'Thermal + sweater'; topNote = 'A base layer under a heavy knit.'; }
+
+  if (hi >= 78)      { bottom = 'Shorts or a skirt'; bottomNote = 'Something breathable.'; }
+  else if (hi >= 62) { bottom = 'Jeans or chinos';   bottomNote = 'A light pair works.'; }
+  else if (hi >= 35) { bottom = 'Jeans';             bottomNote = 'Heavier denim or trousers.'; }
+  else               { bottom = 'Lined pants';       bottomNote = 'Or tights under jeans.'; }
+
+  if (lo >= 68)      { outer = 'None';            outerNote = 'Leave the jacket at home.'; }
+  else if (lo >= 58) { outer = 'Light jacket';    outerNote = `Denim or a cardigan for the ${lo}° stretch.`; }
+  else if (lo >= 48) { outer = 'Trench';          outerNote = `A mid‑weight jacket. Feels like ${lo}° at the coldest.`; }
+  else if (lo >= 38) { outer = 'Wool coat';       outerNote = `Button it up. Feels like ${lo}° at the coldest.`; }
+  else if (lo >= 26) { outer = 'Puffer';          outerNote = `Insulated. Feels like ${lo}° at the coldest.`; }
+  else               { outer = 'Long down parka'; outerNote = `As warm as you own. Feels like ${lo}°.`; }
+  if (wet && lo >= 48) { outer = 'Rain jacket'; outerNote = 'Waterproof with a hood.'; }
+
+  if (snow)          { shoes = 'Waterproof boots'; shoesNote = 'With grip. Corners turn to slush.'; }
+  else if (wet)      { shoes = 'Rain boots';       shoesNote = 'Or anything that can handle puddles.'; }
+  else if (hi >= 78) { shoes = 'Sandals';          shoesNote = 'Or breathable sneakers for walking.'; }
+  else if (hi < 45)  { shoes = 'Boots';            shoesNote = 'Leather boots or warm socks.'; }
+  else               { shoes = 'Sneakers';         shoesNote = 'Comfortable for walking.'; }
+
+  const bring = [];
+  if (rain >= 40) bring.push('umbrella');
+  if (lo < 40) bring.push('hat', 'gloves');
+  if (lo < 30) bring.push('scarf');
+  if (uv >= 3 && !wet) bring.push('sunglasses');
+  if (uv >= 6) bring.push('sunscreen');
+  let bringNote = !bring.length ? 'Nothing extra needed.'
+    : lo < 40 ? `For the ${lo}° morning and evening.` : uv >= 3 ? 'Bright enough for shades.' : '';
+  if (wind >= 20) bringNote = `Gusts to ${wind} mph. ${rain >= 40 ? 'Umbrellas may flip, so a hood is safer.' : 'Expect wind between buildings.'}`;
+  else if (rain >= 40) bringNote = `${rain}% chance of rain.`;
+  else if (uv >= 6) bringNote = `UV index reaches ${uv}.`;
+
+  word = outer === 'None' ? (hi >= 78 ? 'shorts' : 't‑shirt') : outer.toLowerCase().replace('long down ', '');
+  return { top, topNote, bottom, bottomNote, outer, outerNote, shoes, shoesNote, bring, bringNote, word };
+}
+
+function headline(w, o) {
+  const { hi } = w;
+  const vibe = hi >= 82 ? 'Hot one.' : hi >= 70 ? 'T‑shirt weather.' : hi >= 60 ? 'Mild out.'
+             : hi >= 50 ? 'Sweater weather.' : hi >= 38 ? 'Coat weather.' : 'Bundle up.';
+  let s = `${vibe} Wear a ${o.top.toLowerCase()} and ${o.bottom.toLowerCase()}`;
+  s += o.outer === 'None' ? '.' : `, with a ${o.outer.toLowerCase()}.`;
+  if (w.rainHour) s += ` Rain likely from ${w.rainHour}.`;
+  else if (w.snow) s += ' Snow expected.';
+  return s;
+}
+
+/* ---------- data ---------- */
+let D, selected = 0;
+const fmtHour = (iso) => { const h = +iso.slice(11, 13); return h === 0 ? '12AM' : h < 12 ? `${h}AM` : h === 12 ? '12PM' : `${h - 12}PM`; };
+const r = Math.round;
+
+function dayWindow(i) {
+  const date = D.daily.time[i];
+  const now = D.current.time.slice(0, 13);
+  let idx = D.hourly.time.map((t, j) => [t, j]).filter(([t]) => t.startsWith(date) && +t.slice(11, 13) >= 7 && +t.slice(11, 13) <= 22);
+  if (i === 0) { const later = idx.filter(([t]) => t.slice(0, 13) >= now); if (later.length >= 3) idx = later; }
+  return idx.map(([, j]) => j);
+}
+
+function weatherFor(i) {
+  const H = D.hourly, js = dayWindow(i);
+  const feels = js.map(j => H.apparent_temperature[j]);
+  const rainJ = js.find(j => H.precipitation_probability[j] >= 50);
+  const snow = js.some(j => kind(H.weather_code[j]) === 'snow');
+  return {
+    hi: r(Math.max(...feels)), lo: r(Math.min(...feels)),
+    rain: Math.max(0, ...js.map(j => H.precipitation_probability[j] ?? 0)),
+    wind: r(Math.max(...js.map(j => H.wind_gusts_10m[j]))),
+    uv: r(D.daily.uv_index_max[i] ?? 0),
+    snow, rainHour: rainJ != null && !snow ? fmtHour(H.time[rainJ]) : null,
+  };
+}
+
+function setSky(code, isDay) {
+  const k = kind(code);
+  const skies = !isDay ? ['#0b1430', '#2a3558']
+    : k === 'clear' ? ['#2f6fc0', '#8bbbe8']
+    : k === 'partly' ? ['#4677b3', '#9bb8d8']
+    : (k === 'rain' || k === 'drizzle' || k === 'storm') ? ['#4a5868', '#7d8b99']
+    : k === 'snow' ? ['#7d8ea3', '#b8c4d2']
+    : ['#5d6f86', '#98a7b8'];
+  document.documentElement.style.setProperty('--sky-a', skies[0]);
+  document.documentElement.style.setProperty('--sky-b', skies[1]);
+  document.querySelector('meta[name=theme-color]').content = skies[0];
+}
+
+function renderOutfit() {
+  const w = weatherFor(selected), o = dress(w);
+  const dayName = selected === 0 ? 'Today' : selected === 1 ? 'Tomorrow' : new Date(D.daily.time[selected] + 'T12:00').toLocaleDateString('en-US', { weekday: 'long' });
+  document.getElementById('wearLabel').innerHTML = lbl(I.hanger, `What to wear ${dayName.toLowerCase() === 'today' ? 'today' : dayName}`);
+  document.getElementById('summary').textContent = headline(w, o);
+
+  const tile = (ic, title, big, note) => `<div class="card"><div class="label">${lbl(ic, title)}</div><div class="tile-body"><div class="big">${big}</div><div class="note">${note}</div></div></div>`;
+  document.getElementById('tiles').innerHTML =
+    tile(I.shirt, 'Top', o.top, o.topNote) +
+    tile(I.coat, 'Layer', o.outer, o.outerNote) +
+    tile(I.pants, 'Bottom', o.bottom, o.bottomNote) +
+    tile(I.shoe, 'Shoes', o.shoes, o.shoesNote) +
+    tile(I.bag, 'Bring', o.bring.length ? o.bring.map((b, k) => k ? b : b[0].toUpperCase() + b.slice(1)).join(', ') : 'Just you', o.bringNote) +
+    tile(I.therm, 'Feels like', `${w.lo}° – ${w.hi}°`, 'Between 7AM and 10PM, counting wind and humidity.');
+
+  // hourly strip: from now for today, from 6AM for other days
+  const H = D.hourly, now = D.current.time.slice(0, 13);
+  let start = selected === 0 ? H.time.findIndex(t => t.slice(0, 13) >= now) : H.time.indexOf(D.daily.time[selected] + 'T06:00');
+  const html = [];
+  for (let j = start; j < Math.min(start + 24, H.time.length); j++) {
+    const p = H.precipitation_probability[j];
+    html.push(`<div class="hour"><span class="t">${selected === 0 && j === start ? 'Now' : fmtHour(H.time[j])}</span><span class="ic">${icon(H.weather_code[j], H.is_day[j])}${p >= 20 ? `<span class="pct">${p}%</span>` : ''}</span><span>${r(H.temperature_2m[j])}°</span></div>`);
+  }
+  const hours = document.getElementById('hours');
+  hours.innerHTML = html.join(''); hours.scrollLeft = 0;
+
+  document.querySelectorAll('.day').forEach((b, k) => b.setAttribute('aria-pressed', k === selected));
+}
+
+function render() {
+  const C = D.current, Dy = D.daily;
+  setSky(C.weather_code, C.is_day);
+  document.getElementById('temp').textContent = `${r(C.temperature_2m)}°`;
+  document.getElementById('cond').textContent = NAMES[kind(C.weather_code)];
+  document.getElementById('hilo').textContent = `H:${r(Dy.temperature_2m_max[0])}°  L:${r(Dy.temperature_2m_min[0])}°`;
+
+  const min = Math.min(...Dy.temperature_2m_min), max = Math.max(...Dy.temperature_2m_max), span = max - min || 1;
+  document.getElementById('daysLabel').innerHTML = lbl(I.cal, `${Dy.time.length}-day forecast`);
+  document.getElementById('days').innerHTML = Dy.time.map((t, i) => {
+    const lo = Dy.temperature_2m_min[i], hi = Dy.temperature_2m_max[i], p = Dy.precipitation_probability_max[i];
+    const left = (lo - min) / span * 100, width = (hi - lo) / span * 100;
+    const name = i === 0 ? 'Today' : new Date(t + 'T12:00').toLocaleDateString('en-US', { weekday: 'short' });
+    return `<button class="day" type="button" data-i="${i}">
+      <span><span class="name">${name}</span><span class="wear">${dress(weatherFor(i)).word}</span></span>
+      <span class="ic">${icon(Dy.weather_code[i])}${p >= 30 ? `<span class="pct">${p}%</span>` : ''}</span>
+      <span class="lo">${r(lo)}°</span>
+      <span class="bar"><i style="left:${left}%;width:${Math.max(width, 3)}%"></i></span>
+      <span class="hi">${r(hi)}°</span>
+    </button>`;
+  }).join('');
+  document.querySelectorAll('.day').forEach(b => b.onclick = () => { selected = +b.dataset.i; renderOutfit(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  renderOutfit();
+}
+
+async function load() {
+  const q = new URLSearchParams({
+    latitude: LAT, longitude: LON, timezone: TZ, forecast_days: 10,
+    temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', precipitation_unit: 'inch',
+    current: 'temperature_2m,apparent_temperature,weather_code,is_day',
+    hourly: 'temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_gusts_10m,is_day',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max',
+  });
+  try {
+    const res = await fetch('https://api.open-meteo.com/v1/forecast?' + q);
+    if (!res.ok) throw new Error(res.status);
+    D = await res.json();
+    render();
+  } catch (e) {
+    document.getElementById('cond').textContent = 'Weather unavailable';
+    document.getElementById('summary').textContent = "Couldn't reach the forecast. Check your connection and refresh.";
+  }
+}
+load();
+setInterval(load, 30 * 60 * 1000);
+</script>
+</body>
+</html>
