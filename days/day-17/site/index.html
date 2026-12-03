@@ -118,9 +118,10 @@ footer{padding:40px 0 60px;color:var(--ink-2);font-size:14px}
 .final{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
 
 /* ---------- the cabinet ---------- */
-:root{--cab:#f2c12e;--cab-hi:#fbd95e;--cab-lo:#c99510;--cab-ink:#2c2207;--floor:#d8c7a0;--manila:#e6d196;--manila-lo:#d3bb76}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cab:#e0ae22;--cab-hi:#efc84a;--cab-lo:#9e750a;--floor:#11100c;--manila:#cdb779;--manila-lo:#b49d5e}}
-:root[data-theme="dark"]{--cab:#e0ae22;--cab-hi:#efc84a;--cab-lo:#9e750a;--floor:#11100c;--manila:#cdb779;--manila-lo:#b49d5e}
+:root{--cab:#dcab2c;--cab-hi:#e6b93f;--cab-lo:#a97c16;--cab-ink:#2c2207;--floor:#d8c7a0;--manila:#e6d196;--manila-lo:#d3bb76;
+  --metal:#a3a196;--metal-lo:#6f6c62;--rust:#8e4a1d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cab:#c99b24;--cab-hi:#d5a934;--cab-lo:#8a630c;--floor:#11100c;--manila:#cdb779;--manila-lo:#b49d5e}}
+:root[data-theme="dark"]{--cab:#c99b24;--cab-hi:#d5a934;--cab-lo:#8a630c;--floor:#11100c;--manila:#cdb779;--manila-lo:#b49d5e}
 
 body.closed{overflow:hidden}
 body.closed .pg{opacity:0}
@@ -130,7 +131,7 @@ body.closed .pg{opacity:0}
 #scene.gone{opacity:0;visibility:hidden;pointer-events:none}
 .scene-cap{font-family:"Special Elite",monospace;font-size:clamp(22px,4.5vw,34px);text-align:center;margin:0;line-height:1.15}
 .scene-sub{font:13px "IBM Plex Mono",monospace;color:var(--ink-2);text-align:center;min-height:1.6em;margin:0}
-.cabinet{position:relative;width:min(300px,74vw);padding:16px 14px 18px;border-radius:8px 8px 3px 3px;
+.cabinet{position:relative;width:min(300px,74vw);padding:22px 14px 18px;border-radius:3px 3px 2px 2px;box-shadow:inset 0 0 0 2px var(--cab-lo);
   background:var(--cab);}
 .cabinet::before{content:"";position:absolute;left:-7px;right:-7px;top:-9px;height:13px;border-radius:5px;
   background:var(--cab-lo);}
@@ -140,15 +141,26 @@ body.closed .pg{opacity:0}
   background:#2a2215;cursor:pointer;transition:transform .65s cubic-bezier(.2,.8,.2,1);z-index:1}
 .drawer:last-of-type{margin-bottom:0}
 .drawer:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
-.front{position:absolute;inset:0;border-radius:5px;z-index:2;
-  background:var(--cab-hi);box-shadow:inset 0 -4px 0 var(--cab-lo)}
-.holder{position:absolute;left:50%;top:13%;transform:translateX(-50%);width:46%;height:26%;min-height:20px;border-radius:3px;padding:3px;
-  background:#cfcfcf;}
-.holder span{display:grid;place-items:center;height:100%;background:#fffdf4;font:600 11px "IBM Plex Mono",monospace;letter-spacing:.14em;color:#3a3326}
-.drawer.you .holder span{color:#b8322a}
-.handle{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:40%;height:12px;border-radius:7px;
-  background:var(--cab-ink);}
-.drawer:hover:not(.open) .front{background:#fde27a}
+.front{position:absolute;inset:0;border-radius:3px;z-index:2;overflow:hidden;
+  background:var(--cab-hi);box-shadow:inset 0 -4px 0 var(--cab-lo),inset 0 0 0 1.5px var(--cab-lo)}
+.front::before{content:"";position:absolute;inset:7px 8px 10px;border:2px solid var(--cab-lo);border-radius:2px;opacity:.45}
+.wear{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.holder{position:absolute;left:50%;top:15%;transform:translateX(-50%);width:44%;height:27%;min-height:20px;border-radius:2px;padding:3px 9px;z-index:4;
+  background:var(--metal);box-shadow:inset 0 0 0 1px var(--metal-lo)}
+.holder::before,.holder::after{content:"";position:absolute;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--metal-lo)}
+.holder::before{left:3px} .holder::after{right:3px}
+.holder span{display:grid;place-items:center;height:100%;background:#efe6cc;font:13px "Special Elite","IBM Plex Mono",monospace;letter-spacing:.12em;color:#3a3326}
+.drawer.you .holder span{color:#b8322a;background:#ece0b4;transform:rotate(-2.5deg) scale(1.06)}
+.handle{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:36%;height:16px;z-index:4;
+  background:var(--metal);border-radius:3px 3px 16px 16px / 3px 3px 14px 14px;box-shadow:inset 0 0 0 1px var(--metal-lo)}
+.handle::after{content:"";position:absolute;left:4px;right:4px;top:3px;height:5px;border-radius:2px;background:var(--metal-lo)}
+.lock{position:absolute;right:16px;top:3px;width:13px;height:13px;border-radius:50%;background:var(--metal);box-shadow:inset 0 0 0 1px var(--metal-lo);z-index:2}
+.lock::after{content:"";position:absolute;left:5px;top:2px;width:3px;height:9px;background:var(--metal-lo);border-radius:1px}
+.cab-wear{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.drawer:nth-of-type(1){margin-top:4px}
+.drawer:nth-of-type(1):not(.shake){transform:translateY(2px)}
+.drawer:nth-of-type(4):not(.shake){transform:rotate(-.8deg) translateX(2px)}
+.drawer:hover:not(.open) .front{background:#ecc554}
 .drawer.you:not(.open){animation:nudge 2.6s ease-in-out 1.2s infinite}
 @keyframes nudge{0%,80%,100%{transform:none}86%{transform:translateY(4px)}92%{transform:translateY(1px)}}
 .drawer.shake{animation:shake .4s}
@@ -193,6 +205,7 @@ body.closed .pg{opacity:0}
 <div id="scene" role="dialog" aria-label="File cabinet">
   <p class="scene-cap">There's a file on you.<br>Pull the drawer marked YOU.</p>
   <div class="cabinet">
+    <span class="lock" aria-hidden="true"></span>
     <button class="drawer" data-lbl="A – H" aria-label="Drawer A to H"><span class="inside"></span><span class="front"><span class="holder"><span>A – H</span></span><span class="handle"></span></span></button>
     <button class="drawer you" aria-label="Open the drawer marked YOU">
       <span class="inside">
@@ -586,6 +599,44 @@ document.querySelectorAll('.drawer').forEach(d=>d.addEventListener('click', ()=>
 $('closeFile').addEventListener('click', closeFile);
 function placeFloor(){ const c = document.querySelector('.cabinet').getBoundingClientRect(); scene.style.setProperty('--floor-y', Math.round(c.bottom + 6)+'px'); }
 addEventListener('resize', placeFloor); placeFloor();
+
+/* ---------- wear and tear: chips, scratches, rust, dents ---------- */
+function rng(seed){ return ()=>{ seed=(seed*16807)%2147483647; return (seed-1)/2147483646 } }
+function wearSVG(w, h, seed, opts={}){
+  const r = rng(seed), R=(a,b)=>a+r()*(b-a), out=[];
+  const edgePt = ()=>{ const s=Math.floor(r()*4);
+    return s===0?[R(4,w-4),R(1,7)] : s===1?[R(4,w-4),R(h-8,h-2)] : s===2?[R(1,7),R(4,h-4)] : [R(w-7,w-1),R(4,h-4)] };
+  const chip = (cx,cy,rad)=>{ const n=7, pts=[];
+    for(let i=0;i<n;i++){ const a=i/n*Math.PI*2+R(-.3,.3), d=rad*R(.45,1); pts.push((cx+Math.cos(a)*d).toFixed(1)+','+(cy+Math.sin(a)*d*.8).toFixed(1)); }
+    out.push(`<polygon points="${pts.join(' ')}" style="fill:var(--metal);stroke:var(--cab-lo);stroke-width:.8"/>`);
+    if (r()<.5){ const n2=pts.map(p=>p.split(',').map(Number)).map(([x,y])=>`${(cx+(x-cx)*.45).toFixed(1)},${(cy+(y-cy)*.45).toFixed(1)}`);
+      out.push(`<polygon points="${n2.join(' ')}" style="fill:var(--rust);opacity:.75"/>`); } };
+  const rust = (cx,cy,streak)=>{ const k=Math.floor(R(3,7));
+    for(let i=0;i<k;i++) out.push(`<circle cx="${(cx+R(-5,5)).toFixed(1)}" cy="${(cy+R(-3,3)).toFixed(1)}" r="${R(.6,2.3).toFixed(1)}" style="fill:var(--rust);opacity:${R(.5,.85).toFixed(2)}"/>`);
+    if (streak) out.push(`<path d="M${cx.toFixed(1)} ${cy.toFixed(1)} q ${R(-2,2).toFixed(1)} ${(streak/2).toFixed(1)} ${R(-1,1).toFixed(1)} ${streak.toFixed(1)}" style="fill:none;stroke:var(--rust);stroke-width:${R(1,2.2).toFixed(1)};stroke-linecap:round;opacity:.35"/>`); };
+  // scratches
+  for(let i=0;i<(opts.scratches??Math.floor(R(4,9)));i++){
+    const x=R(0,w), y=R(0,h), a=R(-.5,.5)+(r()<.3?Math.PI/2:0), l=R(8,opts.long?60:38), light=r()<.6;
+    out.push(`<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x+Math.cos(a)*l).toFixed(1)}" y2="${(y+Math.sin(a)*l).toFixed(1)}" style="stroke:${light?'#fff7d6':'#4a3606'};stroke-width:${R(.5,1.1).toFixed(2)};opacity:${light?R(.35,.6).toFixed(2):R(.2,.35).toFixed(2)};stroke-linecap:round"/>`);
+  }
+  // dent
+  if (opts.dent){ const [dx,dy,dw,dh]=opts.dent;
+    out.push(`<ellipse cx="${dx}" cy="${dy}" rx="${dw}" ry="${dh}" style="fill:var(--cab-lo);opacity:.35"/>`,
+             `<path d="M${dx-dw*.8} ${dy+dh*.3} Q ${dx} ${dy+dh*1.1} ${dx+dw*.8} ${dy+dh*.3}" style="fill:none;stroke:#fff3c4;stroke-width:1.4;opacity:.55;stroke-linecap:round"/>`);
+  }
+  // chips, mostly along the edges
+  for(let i=0;i<(opts.chips??Math.floor(R(2,5)));i++){ const [x,y]=edgePt(); chip(x,y,R(2.5,7)); }
+  if (r()<.6){ chip(R(20,w-20),R(14,h-14),R(1.5,4)); }
+  // rust near the bottom
+  for(let i=0;i<(opts.rust??Math.floor(R(1,3)));i++) rust(r()<.5?R(5,40):R(w-40,w-5), R(h-12,h-3), opts.streaks?R(6,22):0);
+  return `<svg class="${opts.cls||'wear'}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${out.join('')}</svg>`;
+}
+document.querySelectorAll('.drawer').forEach((d,i)=>{
+  const opts = [{chips:4}, {chips:2, scratches:6}, {dent:[70,52,26,12], chips:5, rust:3}, {chips:3, long:true, streaks:true}][i] || {};
+  d.querySelector('.front').insertAdjacentHTML('afterbegin', wearSVG(272, 92, 101+i*977, opts));
+});
+document.querySelector('.cabinet').insertAdjacentHTML('afterbegin',
+  wearSVG(300, 460, 4242, {cls:'cab-wear', chips:9, scratches:14, long:true, rust:4, streaks:true, dent:[288,300,9,30]}));
 
 /* ---------- boot ---------- */
 if (store.get(K.remember,false)){

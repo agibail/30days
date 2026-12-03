@@ -3,6 +3,7 @@
 Every change to the 30 Days project, newest first. Entries are added by `./30 save`.
 
 <!-- new entries go below this line -->
+- 2026-12-03 09:12 · **Day 17** · Old-school metal file cabinet, a little banged up: riveted label holders, cup pulls, a lock, chipped paint, scratches, rust spots, a dented drawer and a crooked bottom drawer
 - 2026-12-03 09:10 · **Day 17** · Flatter look: solid colors instead of gradients, no drop shadows or paper texture, on both the cabinet and the checklist
 - 2026-12-03 09:09 · **Day 17** · Remove the Self-audit stamp next to the title
 - 2026-12-03 09:08 · **Day 17** · Open a yellow file cabinet to start: pull the drawer marked YOU, your file lifts out and opens into the checklist; other drawers rattle, a Back to cabinet button files it away, and the page chrome is now cabinet yellow
