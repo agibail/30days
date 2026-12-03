@@ -3,6 +3,7 @@
 Every change to the 30 Days project, newest first. Entries are added by `./30 save`.
 
 <!-- new entries go below this line -->
+- 2026-12-03 09:09 · **Day 17** · Remove the Self-audit stamp next to the title
 - 2026-12-03 09:08 · **Day 17** · Open a yellow file cabinet to start: pull the drawer marked YOU, your file lifts out and opens into the checklist; other drawers rattle, a Back to cabinet button files it away, and the page chrome is now cabinet yellow
 - 2026-12-03 09:04 · **Day 17** · What the Internet Knows: a self-audit case file for your own digital footprint. Search yourself, sweep 24 platforms for your old handles, check breaches and Gravatar, opt out of people-search brokers, lock down accounts, and track it all with a progress bar
 - 2026-12-03 08:57 · **Day 15** · daily sunshine: one yellow object a day with its history (Friendly Floatees, flag Q, the legal pad, the margarine color bead, the mine canary and 26 more), each drawn in ink inside a turning sun, with a sunshine drawer of past days and sealed ones you can peek at
