@@ -120,6 +120,74 @@ h2{font-family:"Special Elite",monospace;font-weight:400;font-size:clamp(24px,4v
 footer{padding:40px 0 60px;color:var(--ink-2);font-size:14px}
 .final{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
 
+/* ---------- the cabinet ---------- */
+:root{--cab:#f2c12e;--cab-hi:#fbd95e;--cab-lo:#c99510;--cab-ink:#2c2207;--floor:#d8c7a0;--manila:#e6d196;--manila-lo:#d3bb76}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cab:#e0ae22;--cab-hi:#efc84a;--cab-lo:#9e750a;--floor:#11100c;--manila:#cdb779;--manila-lo:#b49d5e}}
+:root[data-theme="dark"]{--cab:#e0ae22;--cab-hi:#efc84a;--cab-lo:#9e750a;--floor:#11100c;--manila:#cdb779;--manila-lo:#b49d5e}
+
+body.closed{overflow:hidden}
+body.closed .pg{opacity:0}
+.pg{transition:opacity .7s}
+#scene{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,3vh,28px);padding:16px;
+  background:linear-gradient(to bottom,var(--paper) 0 var(--floor-y,80%),var(--floor) var(--floor-y,80%));transition:opacity .6s,visibility .6s}
+#scene.gone{opacity:0;visibility:hidden;pointer-events:none}
+.scene-cap{font-family:"Special Elite",monospace;font-size:clamp(22px,4.5vw,34px);text-align:center;margin:0;line-height:1.15}
+.scene-sub{font:13px "IBM Plex Mono",monospace;color:var(--ink-2);text-align:center;min-height:1.6em;margin:0}
+.cabinet{position:relative;width:min(300px,74vw);padding:16px 14px 18px;border-radius:8px 8px 3px 3px;
+  background:linear-gradient(90deg,var(--cab-lo),var(--cab) 10%,var(--cab-hi) 42%,var(--cab) 86%,var(--cab-lo));
+  box-shadow:0 36px 40px -26px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.35)}
+.cabinet::before{content:"";position:absolute;left:-7px;right:-7px;top:-9px;height:13px;border-radius:5px;
+  background:linear-gradient(var(--cab-hi),var(--cab-lo));box-shadow:0 2px 3px rgba(0,0,0,.2)}
+.cabinet::after{content:"";position:absolute;left:12px;right:12px;bottom:-9px;height:9px;
+  background:linear-gradient(90deg,#2b2a27 0 20px,transparent 20px calc(100% - 20px),#2b2a27 calc(100% - 20px))}
+.drawer{position:relative;display:block;width:100%;height:clamp(74px,12.5vh,100px);margin:0 0 9px;padding:0;border:none;border-radius:5px;
+  background:#2a2215;cursor:pointer;transition:transform .65s cubic-bezier(.2,.8,.2,1);z-index:1}
+.drawer:last-of-type{margin-bottom:0}
+.drawer:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.front{position:absolute;inset:0;border-radius:5px;z-index:2;
+  background:linear-gradient(var(--cab-hi),var(--cab) 38%,var(--cab-lo));
+  box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12),inset 0 -5px 0 rgba(0,0,0,.13),0 2px 0 rgba(0,0,0,.18)}
+.holder{position:absolute;left:50%;top:13%;transform:translateX(-50%);width:46%;height:26%;min-height:20px;border-radius:3px;padding:3px;
+  background:linear-gradient(#f2f2f2,#9c9c9c);box-shadow:0 1px 1px rgba(0,0,0,.3)}
+.holder span{display:grid;place-items:center;height:100%;background:#fffdf4;font:600 11px "IBM Plex Mono",monospace;letter-spacing:.14em;color:#3a3326}
+.drawer.you .holder span{color:#b8322a}
+.handle{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:40%;height:12px;border-radius:7px;
+  background:linear-gradient(#f6f6f6,#8a8a8a);box-shadow:0 3px 4px rgba(0,0,0,.35)}
+.drawer:hover:not(.open) .front{filter:brightness(1.04)}
+.drawer.you:not(.open){animation:nudge 2.6s ease-in-out 1.2s infinite}
+@keyframes nudge{0%,80%,100%{transform:none}86%{transform:translateY(4px)}92%{transform:translateY(1px)}}
+.drawer.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.inside{position:absolute;left:4%;right:4%;bottom:55%;height:0;z-index:1;border-radius:3px 3px 0 0;
+  background:linear-gradient(#3a2f1d,#5d4b2b);transition:height .65s cubic-bezier(.2,.8,.2,1)}
+.drawer.open{transform:translateY(30px) scale(1.08);z-index:3}
+.drawer.open .inside{height:clamp(96px,16vh,130px)}
+.ff{position:absolute;left:3%;right:3%;bottom:0;border-radius:2px 2px 0 0;opacity:0;transition:opacity .25s .3s;
+  background:linear-gradient(var(--manila),var(--manila-lo));box-shadow:0 -1px 0 rgba(0,0,0,.18),0 -3px 6px rgba(0,0,0,.18)}
+.drawer.open .ff{opacity:1}
+.ff::before{content:attr(data-t);position:absolute;top:-15px;left:var(--tx,10%);height:16px;padding:0 9px;border-radius:5px 5px 0 0;
+  background:var(--manila);font:600 9px/16px "IBM Plex Mono",monospace;letter-spacing:.1em;color:#5b4a1f}
+.ff.you::before{color:#b8322a;background:#f1df9f}
+.flyer{position:fixed;z-index:60;border-radius:3px 12px 12px 12px;background:linear-gradient(var(--manila),var(--manila-lo));
+  box-shadow:0 20px 40px -14px rgba(0,0,0,.5);pointer-events:none}
+.flyer::before{content:"YOU";position:absolute;top:-18px;left:0;height:19px;padding:0 14px;border-radius:6px 6px 0 0;
+  background:#f1df9f;font:600 11px/19px "IBM Plex Mono",monospace;letter-spacing:.14em;color:#b8322a}
+
+/* page chrome in cabinet yellow */
+.tab{background:var(--cab);border-color:var(--cab-lo);color:var(--cab-ink)}
+.bar{background:linear-gradient(var(--cab-hi),var(--cab));border-bottom:2px solid var(--cab-lo);backdrop-filter:none;
+  box-shadow:0 4px 10px -6px rgba(0,0,0,.35)}
+.bar .pct{color:#3a3326;background:#fffdf4;border:3px solid #b9b9b9;border-radius:3px;padding:1px 8px}
+.bar .meter{background:rgba(0,0,0,.12);border-color:var(--cab-lo)}
+.bar nav a{color:var(--cab-ink)}
+.bar nav a:hover{background:rgba(255,255,255,.35);color:var(--cab-ink)}
+.bar .closefile{background:rgba(255,255,255,.3);border-color:var(--cab-lo);color:var(--cab-ink)}
+.sec-head .no{background:var(--cab);color:var(--cab-ink);border-radius:3px;padding:1px 6px}
+
+@media (prefers-reduced-motion:reduce){
+  .drawer,.inside,.ff,.pg,#scene{transition:none!important;animation:none!important}
+}
+
 @media (max-width:640px){
   .intake{grid-template-columns:1fr}
   .folder{padding:20px}
@@ -128,9 +196,28 @@ footer{padding:40px 0 60px;color:var(--ink-2);font-size:14px}
 }
 </style>
 </head>
-<body>
+<body class="closed">
 
-<header class="wrap">
+<div id="scene" role="dialog" aria-label="File cabinet">
+  <p class="scene-cap">There's a file on you.<br>Pull the drawer marked YOU.</p>
+  <div class="cabinet">
+    <button class="drawer" data-lbl="A – H" aria-label="Drawer A to H"><span class="inside"></span><span class="front"><span class="holder"><span>A – H</span></span><span class="handle"></span></span></button>
+    <button class="drawer you" aria-label="Open the drawer marked YOU">
+      <span class="inside">
+        <span class="ff" data-t="YEARBOOK" style="height:calc(100% - 4px);--tx:62%"></span>
+        <span class="ff" data-t="ACCOUNTS" style="height:calc(100% - 20px);--tx:8%"></span>
+        <span class="ff you" id="yourFile" data-t="YOU" style="height:calc(100% - 36px);--tx:38%"></span>
+        <span class="ff" data-t="RECEIPTS" style="height:calc(100% - 52px);--tx:70%"></span>
+      </span>
+      <span class="front"><span class="holder"><span>YOU</span></span><span class="handle"></span></span>
+    </button>
+    <button class="drawer" data-lbl="I – R" aria-label="Drawer I to R"><span class="inside"></span><span class="front"><span class="holder"><span>I – R</span></span><span class="handle"></span></span></button>
+    <button class="drawer" data-lbl="S – Z" aria-label="Drawer S to Z"><span class="inside"></span><span class="front"><span class="holder"><span>S – Z</span></span><span class="handle"></span></span></button>
+  </div>
+  <p class="scene-sub" id="sceneSub">Everything stays in this browser.</p>
+</div>
+
+<header class="wrap pg">
   <span class="tab">Personal file · eyes only</span>
   <div class="folder">
     <div class="stamp">Self-audit</div>
@@ -171,17 +258,18 @@ footer{padding:40px 0 60px;color:var(--ink-2);font-size:14px}
   </div>
 </header>
 
-<div class="bar">
+<div class="bar pg">
   <div class="wrap">
+    <button class="closefile" id="closeFile" title="Put the file back in the cabinet">🗄 Back to cabinet</button>
     <span class="pct" id="pct">0% managed</span>
     <div class="meter" aria-hidden="true"><i id="meter"></i></div>
     <nav id="nav"></nav>
   </div>
 </div>
 
-<main class="wrap" id="main"></main>
+<main class="wrap pg" id="main"></main>
 
-<footer class="wrap">
+<footer class="wrap pg">
   <h2 class="type" style="font-size:24px">Close the file</h2>
   <p>Data brokers re-add people all the time, so plan to run this again every few months. Your ticks stay on this device.</p>
   <div class="final">
@@ -452,6 +540,61 @@ $('reset').addEventListener('click', ()=>{
   Object.values(K).forEach(store.del); done={}; plat={};
   Object.values(fields).forEach(f=>f.value=''); $('remember').checked=false; render();
 });
+
+/* ---------- the cabinet ---------- */
+const scene = $('scene'), sub = $('sceneSub');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r=>setTimeout(r, reduced ? 0 : ms));
+let busy = false;
+
+function revealPage(){
+  document.body.classList.remove('closed');
+  scene.classList.add('gone');
+  scene.setAttribute('aria-hidden','true');
+}
+async function openFile(drawer){
+  if (busy) return; busy = true;
+  window.scrollTo(0,0);
+  drawer.classList.add('open');
+  sub.textContent = 'Pulling your file…';
+  await wait(750);
+  if (reduced){ revealPage(); busy=false; return; }
+
+  const src = $('yourFile').getBoundingClientRect();
+  const dst = document.querySelector('header .folder').getBoundingClientRect();
+  const fly = document.createElement('div');
+  fly.className = 'flyer';
+  Object.assign(fly.style, {left:src.left+'px', top:src.top+'px', width:src.width+'px', height:src.height+'px'});
+  document.body.appendChild(fly);
+  $('yourFile').style.visibility = 'hidden';
+
+  const box = r => ({left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
+  const lifted = {left:src.left+'px', top:(src.top-Math.min(220, innerHeight*.28))+'px', width:src.width+'px', height:(src.height+40)+'px'};
+  await fly.animate([box(src), lifted], {duration:550, easing:'cubic-bezier(.3,.7,.3,1)', fill:'forwards'}).finished;
+  revealPage();
+  await fly.animate([lifted, {...box(dst), transform:'rotate(0deg)'}], {duration:750, easing:'cubic-bezier(.6,0,.2,1)', fill:'forwards'}).finished;
+  await fly.animate([{opacity:1},{opacity:0}], {duration:350, fill:'forwards'}).finished;
+  fly.remove();
+  busy = false;
+}
+function closeFile(){
+  window.scrollTo(0,0);
+  document.body.classList.add('closed');
+  scene.classList.remove('gone');
+  scene.removeAttribute('aria-hidden');
+  document.querySelectorAll('.drawer.open').forEach(d=>d.classList.remove('open'));
+  $('yourFile').style.visibility = '';
+  sub.textContent = 'Filed away. Your ticks are saved on this device.';
+  document.querySelector('.drawer.you').focus();
+}
+document.querySelectorAll('.drawer').forEach(d=>d.addEventListener('click', ()=>{
+  if (d.classList.contains('you')) return openFile(d);
+  d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+  sub.textContent = `Nothing on you in ${d.dataset.lbl}. Try the drawer marked YOU.`;
+}));
+$('closeFile').addEventListener('click', closeFile);
+function placeFloor(){ const c = document.querySelector('.cabinet').getBoundingClientRect(); scene.style.setProperty('--floor-y', Math.round(c.bottom + 6)+'px'); }
+addEventListener('resize', placeFloor); placeFloor();
 
 /* ---------- boot ---------- */
 if (store.get(K.remember,false)){

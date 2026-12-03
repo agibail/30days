@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the Internet Knows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#efe5ca; --paper-2:#e6d9b6; --card:#f8f2e1; --ink:#1f1c16; --ink-2:#5b5345;
+  --line:#cbbb94; --red:#b8322a; --green:#2f6b3a; --amber:#a66a10; --blue:#2b5277;
+  --shadow:0 1px 0 rgba(0,0,0,.05),0 6px 18px -10px rgba(60,40,0,.35);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --paper:#1b1914; --paper-2:#24211a; --card:#2a261e; --ink:#ece2c8; --ink-2:#b0a68c;
+    --line:#4a4334; --red:#e0665c; --green:#7cc28a; --amber:#e0a84a; --blue:#8db6de;
+    --shadow:0 1px 0 rgba(0,0,0,.3),0 8px 20px -10px rgba(0,0,0,.7); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#1b1914; --paper-2:#24211a; --card:#2a261e; --ink:#ece2c8; --ink-2:#b0a68c;
+  --line:#4a4334; --red:#e0665c; --green:#7cc28a; --amber:#e0a84a; --blue:#8db6de;
+  --shadow:0 1px 0 rgba(0,0,0,.3),0 8px 20px -10px rgba(0,0,0,.7); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;
+  background-image:radial-gradient(rgba(120,90,30,.07) 1px,transparent 1px);background-size:5px 5px}
+a{color:var(--blue)}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.type{font-family:"Special Elite","IBM Plex Mono",monospace}
+
+/* header */
+header{padding:48px 0 24px;position:relative}
+.tab{display:inline-block;background:var(--paper-2);border:1px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;
+  padding:6px 18px;font:600 12px/1 "IBM Plex Mono";letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+.folder{background:var(--card);border:1px solid var(--line);border-radius:0 12px 12px 12px;padding:28px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+h1{font-family:"Special Elite",monospace;font-weight:400;font-size:clamp(34px,7vw,64px);line-height:1;margin:0 0 12px;letter-spacing:-.01em}
+.lede{max-width:60ch;color:var(--ink-2);margin:0}
+.stamp{position:absolute;right:22px;top:20px;transform:rotate(8deg);border:3px double var(--red);color:var(--red);
+  font:400 18px/1 "Special Elite";padding:8px 12px;letter-spacing:.08em;opacity:.85;text-transform:uppercase;pointer-events:none}
+.subject{margin-top:18px;font:15px "IBM Plex Mono";display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.subject b{font-weight:600;border-bottom:1px solid var(--ink);min-width:12ch;display:inline-block}
+
+/* intake form */
+.intake{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin-top:22px}
+.intake > div > label{display:block;font:600 11px/1.2 "IBM Plex Mono";letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);margin-bottom:5px}
+.intake input{width:100%;font:15px "IBM Plex Mono";color:var(--ink);background:transparent;border:none;border-bottom:1.5px dashed var(--line);padding:6px 2px;outline:none}
+.intake input:focus{border-bottom-color:var(--ink);border-bottom-style:solid}
+.intake .hint{font-size:12px;color:var(--ink-2);margin-top:3px}
+.privacy{grid-column:1/-1;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--ink-2);
+  border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+.privacy .lock{font-family:"IBM Plex Mono";color:var(--green);font-weight:600}
+.privacy label{display:flex;gap:6px;align-items:center;cursor:pointer}
+button,.btn{font:600 13px "IBM Plex Mono";color:var(--ink);background:var(--paper-2);border:1px solid var(--line);border-radius:8px;
+  padding:7px 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--ink)}
+button.danger{color:var(--red)}
+
+/* sticky progress */
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line);margin-top:24px}
+.bar .wrap{display:flex;align-items:center;gap:14px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
+.meter{flex:1;min-width:140px;height:10px;background:var(--paper-2);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--green);transition:width .4s}
+.bar .pct{font:600 14px "IBM Plex Mono";min-width:12ch}
+.bar nav{display:flex;gap:4px;flex-wrap:wrap}
+.bar nav a{font:12px "IBM Plex Mono";color:var(--ink-2);text-decoration:none;padding:3px 7px;border-radius:6px}
+.bar nav a:hover{background:var(--paper-2);color:var(--ink)}
+
+/* sections */
+section{padding:36px 0 8px}
+.sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.sec-head .no{font:600 13px "IBM Plex Mono";color:var(--red)}
+h2{font-family:"Special Elite",monospace;font-weight:400;font-size:clamp(24px,4vw,32px);margin:0}
+.sec-note{color:var(--ink-2);margin:0 0 16px;max-width:68ch}
+.sec-count{margin-left:auto;font:12px "IBM Plex Mono";color:var(--ink-2);white-space:nowrap}
+
+.items{display:grid;gap:10px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:28px 1fr;gap:12px;box-shadow:var(--shadow)}
+.item.done{opacity:.66}
+.item.done .t{text-decoration:line-through;text-decoration-color:var(--green);text-decoration-thickness:2px}
+.check{width:22px;height:22px;margin-top:2px;border:2px solid var(--ink-2);border-radius:5px;background:transparent;padding:0;display:grid;place-items:center;cursor:pointer}
+.check svg{width:14px;height:14px;opacity:0;color:var(--green)}
+.item.done .check{border-color:var(--green)}
+.item.done .check svg{opacity:1}
+.t{font-weight:600;margin:0}
+.why{color:var(--ink-2);font-size:14px;margin:2px 0 8px}
+.links{display:flex;flex-wrap:wrap;gap:6px}
+.links a{font:13px "IBM Plex Mono";background:var(--paper-2);border:1px solid var(--line);border-radius:6px;padding:4px 9px;text-decoration:none;color:var(--ink);overflow-wrap:anywhere}
+.links a:hover{border-color:var(--ink)}
+.links a::after{content:" ↗";color:var(--ink-2)}
+.need{font:13px "IBM Plex Mono";color:var(--amber)}
+.tag{font:600 10px "IBM Plex Mono";letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:4px;border:1px solid currentColor;margin-left:6px;vertical-align:2px}
+.tag.hi{color:var(--red)} .tag.md{color:var(--amber)}
+
+/* platform grid */
+.plats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.plat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.plat .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.plat .name{font-weight:600}
+.plat .note{font-size:12px;color:var(--ink-2)}
+.plat .links a{font-size:12px;padding:3px 7px}
+.state{font:600 11px "IBM Plex Mono";border-radius:99px;padding:3px 9px;border:1px solid var(--line);background:transparent;cursor:pointer;white-space:nowrap}
+.state[data-s="0"]{color:var(--ink-2)}
+.state[data-s="1"]{color:var(--red);border-color:var(--red)}
+.state[data-s="2"]{color:var(--green);border-color:var(--green)}
+.state[data-s="3"]{color:var(--ink-2);border-style:dashed}
+.legend{font-size:13px;color:var(--ink-2);margin:0 0 12px}
+
+/* gravatar */
+.grav{display:flex;gap:14px;align-items:center;margin-top:8px;font-size:14px}
+.grav img{width:56px;height:56px;border-radius:8px;border:1px solid var(--line)}
+
+footer{padding:40px 0 60px;color:var(--ink-2);font-size:14px}
+.final{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+
+/* ---------- the cabinet ---------- */
+:root{--cab:#f2c12e;--cab-hi:#fbd95e;--cab-lo:#c99510;--cab-ink:#2c2207;--floor:#d8c7a0;--manila:#e6d196;--manila-lo:#d3bb76}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--cab:#e0ae22;--cab-hi:#efc84a;--cab-lo:#9e750a;--floor:#11100c;--manila:#cdb779;--manila-lo:#b49d5e}}
+:root[data-theme="dark"]{--cab:#e0ae22;--cab-hi:#efc84a;--cab-lo:#9e750a;--floor:#11100c;--manila:#cdb779;--manila-lo:#b49d5e}
+
+body.closed{overflow:hidden}
+body.closed .pg{opacity:0}
+.pg{transition:opacity .7s}
+#scene{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(16px,3vh,28px);padding:16px;
+  background:linear-gradient(to bottom,var(--paper) 0 var(--floor-y,80%),var(--floor) var(--floor-y,80%));transition:opacity .6s,visibility .6s}
+#scene.gone{opacity:0;visibility:hidden;pointer-events:none}
+.scene-cap{font-family:"Special Elite",monospace;font-size:clamp(22px,4.5vw,34px);text-align:center;margin:0;line-height:1.15}
+.scene-sub{font:13px "IBM Plex Mono",monospace;color:var(--ink-2);text-align:center;min-height:1.6em;margin:0}
+.cabinet{position:relative;width:min(300px,74vw);padding:16px 14px 18px;border-radius:8px 8px 3px 3px;
+  background:linear-gradient(90deg,var(--cab-lo),var(--cab) 10%,var(--cab-hi) 42%,var(--cab) 86%,var(--cab-lo));
+  box-shadow:0 36px 40px -26px rgba(0,0,0,.6),inset 0 2px 0 rgba(255,255,255,.35)}
+.cabinet::before{content:"";position:absolute;left:-7px;right:-7px;top:-9px;height:13px;border-radius:5px;
+  background:linear-gradient(var(--cab-hi),var(--cab-lo));box-shadow:0 2px 3px rgba(0,0,0,.2)}
+.cabinet::after{content:"";position:absolute;left:12px;right:12px;bottom:-9px;height:9px;
+  background:linear-gradient(90deg,#2b2a27 0 20px,transparent 20px calc(100% - 20px),#2b2a27 calc(100% - 20px))}
+.drawer{position:relative;display:block;width:100%;height:clamp(74px,12.5vh,100px);margin:0 0 9px;padding:0;border:none;border-radius:5px;
+  background:#2a2215;cursor:pointer;transition:transform .65s cubic-bezier(.2,.8,.2,1);z-index:1}
+.drawer:last-of-type{margin-bottom:0}
+.drawer:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.front{position:absolute;inset:0;border-radius:5px;z-index:2;
+  background:linear-gradient(var(--cab-hi),var(--cab) 38%,var(--cab-lo));
+  box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12),inset 0 -5px 0 rgba(0,0,0,.13),0 2px 0 rgba(0,0,0,.18)}
+.holder{position:absolute;left:50%;top:13%;transform:translateX(-50%);width:46%;height:26%;min-height:20px;border-radius:3px;padding:3px;
+  background:linear-gradient(#f2f2f2,#9c9c9c);box-shadow:0 1px 1px rgba(0,0,0,.3)}
+.holder span{display:grid;place-items:center;height:100%;background:#fffdf4;font:600 11px "IBM Plex Mono",monospace;letter-spacing:.14em;color:#3a3326}
+.drawer.you .holder span{color:#b8322a}
+.handle{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:40%;height:12px;border-radius:7px;
+  background:linear-gradient(#f6f6f6,#8a8a8a);box-shadow:0 3px 4px rgba(0,0,0,.35)}
+.drawer:hover:not(.open) .front{filter:brightness(1.04)}
+.drawer.you:not(.open){animation:nudge 2.6s ease-in-out 1.2s infinite}
+@keyframes nudge{0%,80%,100%{transform:none}86%{transform:translateY(4px)}92%{transform:translateY(1px)}}
+.drawer.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.inside{position:absolute;left:4%;right:4%;bottom:55%;height:0;z-index:1;border-radius:3px 3px 0 0;
+  background:linear-gradient(#3a2f1d,#5d4b2b);transition:height .65s cubic-bezier(.2,.8,.2,1)}
+.drawer.open{transform:translateY(30px) scale(1.08);z-index:3}
+.drawer.open .inside{height:clamp(96px,16vh,130px)}
+.ff{position:absolute;left:3%;right:3%;bottom:0;border-radius:2px 2px 0 0;opacity:0;transition:opacity .25s .3s;
+  background:linear-gradient(var(--manila),var(--manila-lo));box-shadow:0 -1px 0 rgba(0,0,0,.18),0 -3px 6px rgba(0,0,0,.18)}
+.drawer.open .ff{opacity:1}
+.ff::before{content:attr(data-t);position:absolute;top:-15px;left:var(--tx,10%);height:16px;padding:0 9px;border-radius:5px 5px 0 0;
+  background:var(--manila);font:600 9px/16px "IBM Plex Mono",monospace;letter-spacing:.1em;color:#5b4a1f}
+.ff.you::before{color:#b8322a;background:#f1df9f}
+.flyer{position:fixed;z-index:60;border-radius:3px 12px 12px 12px;background:linear-gradient(var(--manila),var(--manila-lo));
+  box-shadow:0 20px 40px -14px rgba(0,0,0,.5);pointer-events:none}
+.flyer::before{content:"YOU";position:absolute;top:-18px;left:0;height:19px;padding:0 14px;border-radius:6px 6px 0 0;
+  background:#f1df9f;font:600 11px/19px "IBM Plex Mono",monospace;letter-spacing:.14em;color:#b8322a}
+
+/* page chrome in cabinet yellow */
+.tab{background:var(--cab);border-color:var(--cab-lo);color:var(--cab-ink)}
+.bar{background:linear-gradient(var(--cab-hi),var(--cab));border-bottom:2px solid var(--cab-lo);backdrop-filter:none;
+  box-shadow:0 4px 10px -6px rgba(0,0,0,.35)}
+.bar .pct{color:#3a3326;background:#fffdf4;border:3px solid #b9b9b9;border-radius:3px;padding:1px 8px}
+.bar .meter{background:rgba(0,0,0,.12);border-color:var(--cab-lo)}
+.bar nav a{color:var(--cab-ink)}
+.bar nav a:hover{background:rgba(255,255,255,.35);color:var(--cab-ink)}
+.bar .closefile{background:rgba(255,255,255,.3);border-color:var(--cab-lo);color:var(--cab-ink)}
+.sec-head .no{background:var(--cab);color:var(--cab-ink);border-radius:3px;padding:1px 6px}
+
+@media (prefers-reduced-motion:reduce){
+  .drawer,.inside,.ff,.pg,#scene{transition:none!important;animation:none!important}
+}
+
+@media (max-width:640px){
+  .intake{grid-template-columns:1fr}
+  .folder{padding:20px}
+  .stamp{position:static;display:inline-block;margin-bottom:14px;transform:rotate(-3deg)}
+  .bar nav{display:none}
+}
+</style>
+</head>
+<body class="closed">
+
+<div id="scene" role="dialog" aria-label="File cabinet">
+  <p class="scene-cap">There's a file on you.<br>Pull the drawer marked YOU.</p>
+  <div class="cabinet">
+    <button class="drawer" data-lbl="A – H" aria-label="Drawer A to H"><span class="inside"></span><span class="front"><span class="holder"><span>A – H</span></span><span class="handle"></span></span></button>
+    <button class="drawer you" aria-label="Open the drawer marked YOU">
+      <span class="inside">
+        <span class="ff" data-t="YEARBOOK" style="height:calc(100% - 4px);--tx:62%"></span>
+        <span class="ff" data-t="ACCOUNTS" style="height:calc(100% - 20px);--tx:8%"></span>
+        <span class="ff you" id="yourFile" data-t="YOU" style="height:calc(100% - 36px);--tx:38%"></span>
+        <span class="ff" data-t="RECEIPTS" style="height:calc(100% - 52px);--tx:70%"></span>
+      </span>
+      <span class="front"><span class="holder"><span>YOU</span></span><span class="handle"></span></span>
+    </button>
+    <button class="drawer" data-lbl="I – R" aria-label="Drawer I to R"><span class="inside"></span><span class="front"><span class="holder"><span>I – R</span></span><span class="handle"></span></span></button>
+    <button class="drawer" data-lbl="S – Z" aria-label="Drawer S to Z"><span class="inside"></span><span class="front"><span class="holder"><span>S – Z</span></span><span class="handle"></span></span></button>
+  </div>
+  <p class="scene-sub" id="sceneSub">Everything stays in this browser.</p>
+</div>
+
+<header class="wrap pg">
+  <span class="tab">Personal file · eyes only</span>
+  <div class="folder">
+    <div class="stamp">Self-audit</div>
+    <h1>What the Internet Knows</h1>
+    <p class="lede">A checklist for looking yourself up the way a stranger would, then cleaning up what you find. Fill in your own details. The page turns them into searches and opt-out links, and you tick things off as you go.</p>
+    <div class="subject mono">SUBJECT: <b id="subj">—</b></div>
+
+    <form class="intake" id="intake" autocomplete="off" onsubmit="return false">
+      <div>
+        <label for="f-name">Full name</label>
+        <input id="f-name" placeholder="First Last">
+        <div class="hint">Add a maiden or nickname after a comma.</div>
+      </div>
+      <div>
+        <label for="f-city">City / state</label>
+        <input id="f-city" placeholder="Brooklyn, NY">
+      </div>
+      <div>
+        <label for="f-email">Email(s)</label>
+        <input id="f-email" type="text" placeholder="you@example.com, old@school.edu">
+        <div class="hint">Include old ones. Comma-separated.</div>
+      </div>
+      <div>
+        <label for="f-phone">Phone</label>
+        <input id="f-phone" inputmode="tel" placeholder="(212) 555-0123">
+      </div>
+      <div style="grid-column:1/-1">
+        <label for="f-user">Usernames / handles</label>
+        <input id="f-user" placeholder="myhandle, oldhandle2014">
+        <div class="hint">Every handle you've used, including old ones from middle school.</div>
+      </div>
+      <div class="privacy">
+        <span class="lock">● Stays in this browser</span>
+        <span>This page has no server. Nothing you type is sent anywhere until you click a link.</span>
+        <label><input type="checkbox" id="remember"> Remember my details on this device</label>
+      </div>
+    </form>
+  </div>
+</header>
+
+<div class="bar pg">
+  <div class="wrap">
+    <button class="closefile" id="closeFile" title="Put the file back in the cabinet">🗄 Back to cabinet</button>
+    <span class="pct" id="pct">0% managed</span>
+    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    <nav id="nav"></nav>
+  </div>
+</div>
+
+<main class="wrap pg" id="main"></main>
+
+<footer class="wrap pg">
+  <h2 class="type" style="font-size:24px">Close the file</h2>
+  <p>Data brokers re-add people all the time, so plan to run this again every few months. Your ticks stay on this device.</p>
+  <div class="final">
+    <button id="ics">📅 Remind me in 3 months (.ics)</button>
+    <button id="export">⬇ Download my checklist (.md)</button>
+    <button id="reset" class="danger">Forget everything</button>
+  </div>
+  <p style="font-size:13px">Opt-out pages move around. If a link breaks, search “<i>site name</i> opt out”. Day 17 of 30 Days.</p>
+</footer>
+
+<script>
+/* ---------- storage helpers (never required) ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v) }catch(e){ return d } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k) }catch(e){} }
+};
+const K = { done:'wtik-done', plat:'wtik-plat', me:'wtik-me', remember:'wtik-remember' };
+let done = store.get(K.done, {});
+let plat = store.get(K.plat, {});
+
+/* ---------- inputs ---------- */
+const $ = id => document.getElementById(id);
+const fields = { name:$('f-name'), city:$('f-city'), email:$('f-email'), phone:$('f-phone'), user:$('f-user') };
+const split = s => s.split(',').map(x=>x.trim()).filter(Boolean);
+
+function me(){
+  const names = split(fields.name.value);
+  return {
+    name: names[0] || '', altNames: names.slice(1),
+    city: fields.city.value.trim(),
+    emails: split(fields.email.value).map(e=>e.toLowerCase()),
+    phone: fields.phone.value.replace(/\D/g,'').replace(/^1(?=\d{10}$)/,''),
+    users: split(fields.user.value).map(u=>u.replace(/^@/,''))
+  };
+}
+function phoneFormats(d){
+  if(d.length!==10) return d ? [d] : [];
+  const a=d.slice(0,3), b=d.slice(3,6), c=d.slice(6);
+  return [`${a}-${b}-${c}`, `(${a}) ${b}-${c}`, `${a}.${b}.${c}`, `${a}${b}${c}`];
+}
+const q = s => `"${s}"`;
+const google = query => 'https://www.google.com/search?q=' + encodeURIComponent(query);
+const ddg = query => 'https://duckduckgo.com/?q=' + encodeURIComponent(query);
+const bing = query => 'https://www.bing.com/search?q=' + encodeURIComponent(query);
+const L = (label, url) => ({label, url});
+
+/* ---------- the checklist ---------- */
+const SECTIONS = [
+{ id:'search', title:'Search yourself', note:'Start where everyone else does. Open each search in a private window so your own history doesn’t shape the results. Note anything that surprises you: old profiles, tagged photos, PDFs with your address.',
+  items:[
+  { id:'s-name', t:'Your name + city', why:'What a new coworker, landlord or date sees first.', need:['name'],
+    links:m=>{ const n=[m.name,...m.altNames]; return n.flatMap(x=>[
+      L(`Google: ${x}${m.city?' + '+m.city:''}`, google(q(x)+(m.city?' '+q(m.city.split(',')[0]):''))),
+    ]).concat([L('DuckDuckGo', ddg(q(m.name))), L('Bing', bing(q(m.name)))]) } },
+  { id:'s-img', t:'Image search', why:'Photos of you that others posted, tagged or captioned with your name.', need:['name'],
+    links:m=>[L('Google Images', 'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q(m.name))), L('Bing Images', 'https://www.bing.com/images/search?q='+encodeURIComponent(q(m.name)))] },
+  { id:'s-docs', t:'Documents with your name', why:'Old resumes, school PDFs, meeting minutes and sign-up sheets often list addresses and phone numbers.', need:['name'],
+    links:m=>[L('PDFs', google(q(m.name)+' filetype:pdf')), L('Docs & sheets', google(q(m.name)+' (filetype:doc OR filetype:docx OR filetype:xls OR filetype:xlsx)'))] },
+  { id:'s-email', t:'Your email address(es)', why:'Shows forums, mailing lists, paste sites and directories that published your email.', need:['emails'],
+    links:m=>m.emails.map(e=>L(`Google: ${e}`, google(q(e)))) },
+  { id:'s-phone', t:'Your phone number, every format', why:'People write numbers in different ways; this catches all of them.', need:['phone'],
+    links:m=>[L('Google: all formats', google(phoneFormats(m.phone).map(q).join(' OR '))), L('DuckDuckGo', ddg(phoneFormats(m.phone).map(q).join(' OR ')))] },
+  { id:'s-user', t:'Your usernames', why:'One handle used everywhere ties all your accounts together.', need:['users'],
+    links:m=>m.users.map(u=>L(`Google: ${u}`, google(q(u)))) },
+  { id:'s-ray', t:'Turn on Google “Results about you”', why:'Google alerts you when your phone, email or home address shows up in search, and lets you request removal.', tag:'hi',
+    links:()=>[L('Results about you', 'https://myactivity.google.com/results-about-you')] },
+  ]},
+{ id:'accounts', title:'Accounts under your handles', platforms:true,
+  note:'Open each profile and mark what you find. Anything public that you don’t use anymore is worth deleting or locking. A forgotten account still shows old photos, friends and the city you lived in.' },
+{ id:'breach', title:'Breaches & your email', note:'When a site you used gets hacked, your email (and sometimes password, phone or address) ends up in leaked lists.',
+  items:[
+  { id:'b-hibp', t:'Check Have I Been Pwned', why:'Lists the known breaches that include each of your emails. Sign up for alerts while you’re there.', tag:'hi',
+    links:()=>[L('haveibeenpwned.com', 'https://haveibeenpwned.com/')] },
+  { id:'b-moz', t:'Check Mozilla Monitor', why:'A second breach database, with step-by-step fixes.',
+    links:()=>[L('monitor.mozilla.org', 'https://monitor.mozilla.org/')] },
+  { id:'b-grav', t:'Public avatar tied to your email', why:'Gravatar shows a photo to any site that knows your email. Checked right here, below.', gravatar:true, need:['emails'] },
+  { id:'b-pw', t:'Change reused passwords', why:'Any password that appeared in a breach should be changed everywhere you used it. A password manager makes this painless.', tag:'hi',
+    links:()=>[L('Google Password Checkup', 'https://passwords.google.com/'), L('Apple: Settings › Passwords › Security', 'https://support.apple.com/guide/iphone/find-and-change-weak-passwords-iph6d4bd30fc/ios')] },
+  { id:'b-2fa', t:'Turn on two-factor for email, bank, socials', why:'An authenticator app or passkey stops most account takeovers, even with a leaked password.', tag:'hi' },
+  { id:'b-alias', t:'Use email aliases for sign-ups', why:'A different forwarding address per site keeps your real email off broker lists.',
+    links:()=>[L('iCloud Hide My Email', 'https://support.apple.com/en-us/105078'), L('Firefox Relay', 'https://relay.firefox.com/'), L('SimpleLogin', 'https://simplelogin.io/')] },
+  ]},
+{ id:'brokers', title:'People-search sites', note:'These sites sell your address, relatives, age and phone to anyone. Search for yourself on each one, then submit the removal. Most send a confirmation email, so use an alias if you can. Expect it to take 1–2 weeks to drop off.',
+  items:[
+  { id:'d-peopleconnect', t:'PeopleConnect (Intelius, Instant Checkmate, TruthFinder, ZabaSearch)', why:'One suppression covers several big brands.', tag:'hi', links:()=>[L('Suppression center', 'https://suppression.peopleconnect.us/login')] },
+  { id:'d-spokeo', t:'Spokeo', tag:'hi', links:()=>[L('Opt out', 'https://www.spokeo.com/optout')] },
+  { id:'d-whitepages', t:'Whitepages', why:'Requires a phone call verification.', tag:'hi', links:()=>[L('Suppression request', 'https://www.whitepages.com/suppression-requests')] },
+  { id:'d-beenverified', t:'BeenVerified', tag:'hi', links:()=>[L('Opt out', 'https://www.beenverified.com/app/optout/search')] },
+  { id:'d-tps', t:'TruePeopleSearch', tag:'hi', links:()=>[L('Removal', 'https://www.truepeoplesearch.com/removal')] },
+  { id:'d-fps', t:'FastPeopleSearch', links:()=>[L('Removal', 'https://www.fastpeoplesearch.com/removal')] },
+  { id:'d-radaris', t:'Radaris', links:()=>[L('Privacy control', 'https://radaris.com/control/privacy')] },
+  { id:'d-peoplefinders', t:'PeopleFinders', links:()=>[L('Opt out', 'https://www.peoplefinders.com/opt-out')] },
+  { id:'d-thatsthem', t:'That’s Them', links:()=>[L('Opt out', 'https://thatsthem.com/optout')] },
+  { id:'d-nuwber', t:'Nuwber', links:()=>[L('Removal', 'https://nuwber.com/removal/link')] },
+  { id:'d-usphonebook', t:'USPhoneBook', links:()=>[L('Opt out', 'https://www.usphonebook.com/opt-out')] },
+  { id:'d-spf', t:'SearchPeopleFree', links:()=>[L('Opt out', 'https://www.searchpeoplefree.com/opt-out')] },
+  { id:'d-clustr', t:'ClustrMaps', links:()=>[L('Opt out', 'https://clustrmaps.com/bl/opt-out')] },
+  { id:'d-acxiom', t:'Acxiom (marketing data)', why:'Feeds the ad industry rather than search sites.', links:()=>[L('Opt out', 'https://isapps.acxiom.com/optout/optout.aspx')] },
+  { id:'d-lexis', t:'LexisNexis', why:'Used by insurers, landlords and some employers.', links:()=>[L('Opt out', 'https://optout.lexisnexis.com/')] },
+  { id:'d-ca', t:'California resident? Use DROP', why:'California’s Delete Request and Opt-out Platform sends one deletion request to every registered data broker.', links:()=>[L('privacy.ca.gov', 'https://privacy.ca.gov/drop/')] },
+  ]},
+{ id:'phone', title:'Your phone number', note:'Numbers spread through caller-ID apps (which upload contact lists) and marketing databases.',
+  items:[
+  { id:'p-truecaller', t:'Unlist from Truecaller', why:'Caller-ID apps learn your name from other people’s address books.', links:()=>[L('Unlisting', 'https://www.truecaller.com/unlisting')] },
+  { id:'p-dnc', t:'Register on the Do Not Call list', why:'Cuts legitimate telemarketing; scammers ignore it, but it helps.', links:()=>[L('donotcall.gov', 'https://www.donotcall.gov/')] },
+  { id:'p-prescreen', t:'Opt out of pre-screened credit offers', why:'Stops credit bureaus from selling your info for card and insurance mailers.', links:()=>[L('optoutprescreen.com', 'https://www.optoutprescreen.com/')] },
+  { id:'p-second', t:'Use a second number for sign-ups', why:'A Google Voice number for stores, dating apps and forms keeps your real number private.', links:()=>[L('Google Voice', 'https://voice.google.com/')] },
+  ]},
+{ id:'lock', title:'Lock down what stays', note:'For the accounts you keep, shrink what strangers can see.',
+  items:[
+  { id:'l-google', t:'Google Privacy & Security Checkup', links:()=>[L('Security checkup', 'https://myaccount.google.com/security-checkup'), L('Privacy checkup', 'https://myaccount.google.com/privacycheckup')] },
+  { id:'l-meta', t:'Facebook & Instagram privacy checkup', why:'Hide your friends list, phone and email; turn off “find me by phone number”.', links:()=>[L('Privacy checkup', 'https://www.facebook.com/privacy/checkup'), L('Accounts Center', 'https://accountscenter.facebook.com/')] },
+  { id:'l-venmo', t:'Make Venmo private', why:'Public Venmo payments reveal who you know and where you go. App › Settings › Privacy › Private, and change past transactions too.', tag:'hi' },
+  { id:'l-photos', t:'Strip location from photos', why:'Photos can carry GPS coordinates. iPhone: tap “Options” on the share sheet and turn off Location.', tag:'md' },
+  { id:'l-bio', t:'Trim your bios', why:'Remove your school, workplace, birthday and city from public profiles if they aren’t needed.' },
+  { id:'l-ads', t:'Opt out of ad tracking networks', links:()=>[L('DAA opt-out', 'https://optout.aboutads.info/'), L('NAI opt-out', 'https://optout.networkadvertising.org/')] },
+  { id:'l-freeze', t:'Freeze your credit (free)', why:'Stops anyone opening accounts in your name. You can unfreeze in minutes when you need to.', tag:'hi',
+    links:()=>[L('Equifax', 'https://www.equifax.com/personal/credit-report-services/credit-freeze/'), L('Experian', 'https://www.experian.com/freeze/center.html'), L('TransUnion', 'https://www.transunion.com/credit-freeze')] },
+  ]},
+];
+
+const PLATFORMS = [
+  ['Instagram','https://www.instagram.com/{u}/'], ['TikTok','https://www.tiktok.com/@{u}'], ['X / Twitter','https://x.com/{u}'],
+  ['Threads','https://www.threads.net/@{u}'], ['Bluesky','https://bsky.app/profile/{u}.bsky.social'], ['Facebook','https://www.facebook.com/{u}'],
+  ['YouTube','https://www.youtube.com/@{u}'], ['Reddit','https://www.reddit.com/user/{u}'], ['Pinterest','https://www.pinterest.com/{u}/'],
+  ['Snapchat','https://www.snapchat.com/add/{u}'], ['Tumblr','https://{u}.tumblr.com'], ['LinkedIn','https://www.linkedin.com/in/{u}'],
+  ['Venmo','https://account.venmo.com/u/{u}','Shows payments if not private'], ['Cash App','https://cash.app/${u}'],
+  ['VSCO','https://vsco.co/{u}/gallery'], ['Letterboxd','https://letterboxd.com/{u}/'], ['Spotify','https://open.spotify.com/search/{u}/users','Search by name'],
+  ['Twitch','https://www.twitch.tv/{u}'], ['SoundCloud','https://soundcloud.com/{u}'], ['GitHub','https://github.com/{u}'],
+  ['Medium','https://medium.com/@{u}'], ['Substack','https://{u}.substack.com'], ['Behance','https://www.behance.net/{u}'],
+  ['Linktree','https://linktr.ee/{u}','Often links everything else'],
+];
+const STATES = ['Not checked','Mine · public','Mine · locked/gone','Not me / none'];
+
+/* ---------- rendering ---------- */
+const CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NEEDS = {name:'your name', emails:'an email', phone:'a 10-digit phone', users:'a username'};
+const has = (m,k) => k==='phone' ? m.phone.length>=7 : Array.isArray(m[k]) ? m[k].length>0 : !!m[k];
+
+function render(){
+  const m = me();
+  $('subj').textContent = m.name || '—';
+  $('nav').innerHTML = SECTIONS.map((s,i)=>`<a href="#${s.id}">${String(i+1).padStart(2,'0')} ${esc(s.title.split(' ')[0])}</a>`).join('');
+  $('main').innerHTML = SECTIONS.map((s,i)=>`
+    <section id="${s.id}">
+      <div class="sec-head"><span class="no">${String(i+1).padStart(2,'0')}</span><h2>${esc(s.title)}</h2><span class="sec-count" data-sec="${s.id}"></span></div>
+      <p class="sec-note">${esc(s.note)}</p>
+      ${s.platforms ? renderPlats(m) : `<div class="items">${s.items.map(it=>renderItem(it,m)).join('')}</div>`}
+    </section>`).join('');
+  if (m.emails.length) gravatar(m.emails);
+  progress();
+}
+function renderItem(it, m){
+  const missing = (it.need||[]).filter(k=>!has(m,k));
+  let body = '';
+  if (missing.length) body = `<div class="need">↑ Add ${missing.map(k=>NEEDS[k]).join(' and ')} above to generate these.</div>`;
+  else if (it.gravatar) body = `<div class="grav" id="grav">Checking…</div>`;
+  else if (it.links) body = `<div class="links">${it.links(m).map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join('')}</div>`;
+  const tag = it.tag==='hi' ? '<span class="tag hi">Do this</span>' : it.tag==='md' ? '<span class="tag md">Worth it</span>' : '';
+  return `<div class="item ${done[it.id]?'done':''}" data-id="${it.id}">
+    <button class="check" aria-label="Mark done" aria-pressed="${!!done[it.id]}">${CHECK}</button>
+    <div><p class="t">${esc(it.t)}${tag}</p>${it.why?`<p class="why">${esc(it.why)}</p>`:''}${body}</div></div>`;
+}
+function renderPlats(m){
+  const head = `<p class="legend">Tap the status to cycle: <b>Not checked → Mine · public → Mine · locked/gone → Not me / none</b>. Red means still exposed.</p>`;
+  if (!m.users.length) return head + `<div class="need">↑ Add a username above to generate profile links for ${PLATFORMS.length} platforms.</div>`;
+  return head + `<div class="plats">${PLATFORMS.map(([n,tpl,note])=>{
+    const s = plat[n]||0;
+    return `<div class="plat"><div class="top"><span class="name">${esc(n)}</span>
+      <button class="state" data-plat="${esc(n)}" data-s="${s}">${STATES[s]}</button></div>
+      ${note?`<span class="note">${esc(note)}</span>`:''}
+      <div class="links">${m.users.map(u=>`<a href="${esc(tpl.replace('{u}',encodeURIComponent(u)))}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`).join('')}</div></div>`;
+  }).join('')}</div>`;
+}
+
+async function sha256(s){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+let gravToken = 0;
+async function gravatar(emails){
+  const el = $('grav'); if (!el) return;
+  const token = ++gravToken;
+  if (!(window.crypto && crypto.subtle)) { el.innerHTML = 'Your browser can’t run this check here. <a href="https://gravatar.com/" target="_blank" rel="noopener">Check on gravatar.com</a>.'; return; }
+  const results = await Promise.all(emails.map(async e=>{
+    const h = await sha256(e);
+    const url = `https://gravatar.com/avatar/${h}?s=112&d=404`;
+    const ok = await new Promise(r=>{ const i=new Image(); i.onload=()=>r(true); i.onerror=()=>r(false); i.src=url; });
+    return {e, url, ok};
+  }));
+  if (token !== gravToken || !$('grav')) return;
+  $('grav').outerHTML = `<div class="grav" id="grav" style="flex-direction:column;align-items:flex-start">${results.map(r=> r.ok
+    ? `<div style="display:flex;gap:12px;align-items:center"><img src="${esc(r.url)}" alt=""><span><b>${esc(r.e)}</b> has a public photo any site can show. <a href="https://gravatar.com/profile" target="_blank" rel="noopener">Change or remove it</a>.</span></div>`
+    : `<div><b>${esc(r.e)}</b>: no public avatar. <span style="color:var(--green)">✓ Clear</span></div>`).join('')}</div>`;
+}
+
+/* ---------- progress ---------- */
+function progress(){
+  const m = me();
+  let total=0, got=0;
+  SECTIONS.forEach(s=>{
+    let t=0,g=0;
+    if (s.platforms){ if (m.users.length){ t=PLATFORMS.length; g=PLATFORMS.filter(([n])=>(plat[n]||0)>=2).length; } }
+    else s.items.forEach(it=>{ t++; if(done[it.id]) g++; });
+    total+=t; got+=g;
+    const c = document.querySelector(`[data-sec="${s.id}"]`);
+    if (c) c.textContent = t ? `${g} / ${t}` : '';
+  });
+  const pct = total ? Math.round(got/total*100) : 0;
+  $('pct').textContent = `${pct}% managed`;
+  $('meter').style.width = pct+'%';
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e=>{
+  const chk = e.target.closest('.check');
+  if (chk){ const item = chk.closest('.item'), id = item.dataset.id;
+    done[id] = !done[id]; if(!done[id]) delete done[id];
+    item.classList.toggle('done', !!done[id]); chk.setAttribute('aria-pressed', !!done[id]);
+    store.set(K.done, done); progress(); return; }
+  const st = e.target.closest('.state');
+  if (st){ const n = st.dataset.plat, s = ((plat[n]||0)+1)%4;
+    plat[n]=s; st.dataset.s=s; st.textContent=STATES[s]; store.set(K.plat, plat); progress(); }
+});
+let t;
+Object.values(fields).forEach(f=>f.addEventListener('input', ()=>{ clearTimeout(t); t=setTimeout(()=>{ render(); saveMe(); }, 350); }));
+
+function saveMe(){
+  if ($('remember').checked) store.set(K.me, Object.fromEntries(Object.entries(fields).map(([k,f])=>[k,f.value])));
+}
+$('remember').addEventListener('change', e=>{
+  store.set(K.remember, e.target.checked);
+  if (e.target.checked) saveMe(); else store.del(K.me);
+});
+
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text],{type}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+$('ics').addEventListener('click', ()=>{
+  const d = new Date(Date.now()+90*864e5), p=n=>String(n).padStart(2,'0');
+  const day = `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;
+  const next = new Date(d.getTime()+864e5);
+  const end = `${next.getFullYear()}${p(next.getMonth()+1)}${p(next.getDate())}`;
+  download('digital-footprint-reaudit.ics', [
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//30days//WhatTheInternetKnows//EN','BEGIN:VEVENT',
+    `UID:${Date.now()}@wtik`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').split('.')[0]}Z`,
+    `DTSTART;VALUE=DATE:${day}`, `DTEND;VALUE=DATE:${end}`,
+    'SUMMARY:Re-check my digital footprint','DESCRIPTION:Search yourself again and redo data broker opt-outs.',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n'), 'text/calendar');
+});
+$('export').addEventListener('click', ()=>{
+  const m = me(), lines = [`# Digital footprint checklist`, `_${new Date().toLocaleDateString()}_`, ''];
+  SECTIONS.forEach(s=>{
+    lines.push(`## ${s.title}`);
+    if (s.platforms) PLATFORMS.forEach(([n])=>lines.push(`- ${n}: ${STATES[plat[n]||0]}`));
+    else s.items.forEach(it=>lines.push(`- [${done[it.id]?'x':' '}] ${it.t}`));
+    lines.push('');
+  });
+  download('digital-footprint.md', lines.join('\n'), 'text/markdown');
+});
+$('reset').addEventListener('click', ()=>{
+  if (!confirm('Clear your details and every tick on this device?')) return;
+  Object.values(K).forEach(store.del); done={}; plat={};
+  Object.values(fields).forEach(f=>f.value=''); $('remember').checked=false; render();
+});
+
+/* ---------- the cabinet ---------- */
+const scene = $('scene'), sub = $('sceneSub');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = ms => new Promise(r=>setTimeout(r, reduced ? 0 : ms));
+let busy = false;
+
+function revealPage(){
+  document.body.classList.remove('closed');
+  scene.classList.add('gone');
+  scene.setAttribute('aria-hidden','true');
+}
+async function openFile(drawer){
+  if (busy) return; busy = true;
+  window.scrollTo(0,0);
+  drawer.classList.add('open');
+  sub.textContent = 'Pulling your file…';
+  await wait(750);
+  if (reduced){ revealPage(); busy=false; return; }
+
+  const src = $('yourFile').getBoundingClientRect();
+  const dst = document.querySelector('header .folder').getBoundingClientRect();
+  const fly = document.createElement('div');
+  fly.className = 'flyer';
+  Object.assign(fly.style, {left:src.left+'px', top:src.top+'px', width:src.width+'px', height:src.height+'px'});
+  document.body.appendChild(fly);
+  $('yourFile').style.visibility = 'hidden';
+
+  const box = r => ({left:r.left+'px', top:r.top+'px', width:r.width+'px', height:r.height+'px'});
+  const lifted = {left:src.left+'px', top:(src.top-Math.min(220, innerHeight*.28))+'px', width:src.width+'px', height:(src.height+40)+'px'};
+  await fly.animate([box(src), lifted], {duration:550, easing:'cubic-bezier(.3,.7,.3,1)', fill:'forwards'}).finished;
+  revealPage();
+  await fly.animate([lifted, {...box(dst), transform:'rotate(0deg)'}], {duration:750, easing:'cubic-bezier(.6,0,.2,1)', fill:'forwards'}).finished;
+  await fly.animate([{opacity:1},{opacity:0}], {duration:350, fill:'forwards'}).finished;
+  fly.remove();
+  busy = false;
+}
+function closeFile(){
+  window.scrollTo(0,0);
+  document.body.classList.add('closed');
+  scene.classList.remove('gone');
+  scene.removeAttribute('aria-hidden');
+  document.querySelectorAll('.drawer.open').forEach(d=>d.classList.remove('open'));
+  $('yourFile').style.visibility = '';
+  sub.textContent = 'Filed away. Your ticks are saved on this device.';
+  document.querySelector('.drawer.you').focus();
+}
+document.querySelectorAll('.drawer').forEach(d=>d.addEventListener('click', ()=>{
+  if (d.classList.contains('you')) return openFile(d);
+  d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+  sub.textContent = `Nothing on you in ${d.dataset.lbl}. Try the drawer marked YOU.`;
+}));
+$('closeFile').addEventListener('click', closeFile);
+function placeFloor(){ const c = document.querySelector('.cabinet').getBoundingClientRect(); scene.style.setProperty('--floor-y', Math.round(c.bottom + 6)+'px'); }
+addEventListener('resize', placeFloor); placeFloor();
+
+/* ---------- boot ---------- */
+if (store.get(K.remember,false)){
+  $('remember').checked = true;
+  const saved = store.get(K.me,{});
+  Object.entries(fields).forEach(([k,f])=>{ if(saved[k]) f.value=saved[k]; });
+}
+render();
+</script>
+</body>
+</html>
