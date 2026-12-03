@@ -1,0 +1,1 @@
+2026-12-03 09:10	Flatter look: solid colors instead of gradients, no drop shadows or paper texture, on both the cabinet and the checklist
