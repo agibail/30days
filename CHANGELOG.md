@@ -3,6 +3,7 @@
 Every change to the 30 Days project, newest first. Entries are added by `./30 save`.
 
 <!-- new entries go below this line -->
+- 2026-12-03 09:16 · **Day 12** · Add a graffiti box: a black, paint-dripped card box with 18 DIY cards for marker ink, paint marker refills, mops, squeezers, wheatpaste, stencils, sticker slaps, spray can basics and lettering, searchable and saveable to the red box
 - 2026-12-03 09:16 · **Day 17** · Say checkmarks instead of ticks
 - 2026-12-03 09:14 · **Day 08** · Remove the Day 08 label and the LUBOV title at the top; keep Fran Memory Box as the title
 - 2026-12-03 09:12 · **Day 17** · Old-school metal file cabinet, a little banged up: riveted label holders, cup pulls, a lock, chipped paint, scratches, rust spots, a dented drawer and a crooked bottom drawer
