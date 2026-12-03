@@ -6,7 +6,7 @@
   <title>Day 12 · Art Recipe Box</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Special+Elite&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Special+Elite&family=Caveat:wght@500;700&family=Permanent+Marker&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: light;
@@ -236,6 +236,58 @@
     .pull-hole { width: 54px; height: 18px; border-radius: 0 0 30px 30px; background: rgba(60,35,10,.35); position: absolute; top: 0; left: 50%; transform: translateX(-50%); box-shadow: inset 0 3px 4px rgba(0,0,0,.35); }
     .box-caption { text-align: center; color: var(--ink-soft); font: 20px/1.2 var(--hand); margin-top: 18px; }
 
+    /* ---------- the graffiti box ---------- */
+    .graf-try { margin-top: 0; }
+    .graf-try .chip { font: 17px/var(--line) "Permanent Marker", var(--hand); color: #111; text-decoration-color: #ff3d8b; text-decoration-thickness: 2px; }
+    .graf-try .chip:hover { color: #ff3d8b; }
+    .box-wrap.graf { margin-top: 64px; }
+    .graf .box {
+      background:
+        radial-gradient(60px 40px at 12% 30%, rgba(255, 61, 139, .35), transparent 70%),
+        radial-gradient(80px 50px at 88% 55%, rgba(69, 212, 232, .3), transparent 70%),
+        linear-gradient(#17171a, #2a2a2f);
+    }
+    .graf .box::before { background: linear-gradient(#3a3a40, #1c1c20); }
+    .graf .tab { font: 15px/1 "Permanent Marker", var(--type); letter-spacing: .02em; color: #111; background: #ffe94d; box-shadow: 0 -1px 2px rgba(0,0,0,.3); }
+    .graf .tab:nth-child(5n+2) { background: #ff6fae; }
+    .graf .tab:nth-child(5n+3) { background: #5fdcee; }
+    .graf .tab:nth-child(5n+4) { background: #a6e36b; }
+    .graf .tab:nth-child(5n) { background: #ffa14f; }
+    .graf .tab[aria-selected="true"] { filter: brightness(1.08) saturate(1.1); outline: 2px solid #111; outline-offset: -2px; }
+    .graf .divider-body { background: linear-gradient(#ecebe6, #d9d7d0); }
+    .graf .box-front {
+      overflow: hidden;
+      background:
+        radial-gradient(120px 70px at 18% 70%, rgba(255, 61, 139, .55), transparent 70%),
+        radial-gradient(140px 80px at 82% 30%, rgba(69, 212, 232, .45), transparent 70%),
+        radial-gradient(90px 60px at 60% 95%, rgba(255, 233, 77, .4), transparent 70%),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 2px, transparent 2px 7px),
+        linear-gradient(#232327, #0f0f11);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,.12), 0 18px 30px -14px rgba(0,0,0,.7);
+    }
+    .graf .pull-hole { background: rgba(0,0,0,.55); }
+    .drips { position: absolute; inset: 0 0 auto; height: 0; }
+    .drips i { position: absolute; top: 0; width: 7px; border-radius: 0 0 6px 6px; background: var(--c); }
+    .drips i::after { content: ""; position: absolute; left: -1px; bottom: -6px; width: 9px; height: 10px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--c); }
+    .drips i:nth-child(1) { left: 9%;  height: 34px; --c: #ff3d8b; }
+    .drips i:nth-child(2) { left: 14%; height: 18px; --c: #ff3d8b; width: 5px; }
+    .drips i:nth-child(3) { left: 33%; height: 52px; --c: #ffe94d; }
+    .drips i:nth-child(4) { left: 64%; height: 26px; --c: #45d4e8; }
+    .drips i:nth-child(5) { left: 79%; height: 44px; --c: #a6e36b; }
+    .drips i:nth-child(6) { left: 91%; height: 16px; --c: #ffa14f; width: 5px; }
+    .box-tag {
+      position: absolute; right: 16px; bottom: 10px;
+      font: clamp(22px, 6vw, 34px)/1 "Permanent Marker", var(--hand); color: #fff;
+      transform: rotate(-6deg);
+      text-shadow: 3px 3px 0 #ff3d8b, -1px -1px 0 #111, 1px -1px 0 #111, -1px 1px 0 #111, 1px 1px 0 #111;
+    }
+    .stamp.graf {
+      font: 15px/1 "Permanent Marker", var(--hand); text-transform: none; letter-spacing: .02em;
+      color: #111; background: #ffe94d; border: 0; padding: 5px 8px 3px; opacity: 1;
+      box-shadow: 2px 2px 0 #111;
+    }
+    @media (max-width: 520px) { .box-tag { right: 10px; bottom: 8px; } .graf .label-holder { transform: translate(-30px, -6px); } }
+
     /* ---------- the red box (closed tin) ---------- */
     .tin {
       position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 20;
@@ -335,6 +387,14 @@
         <button class="chip" type="button">salt dough</button>, or
         <button class="chip" type="button" data-random>surprise me</button>
       </p>
+      <p class="try graf-try">Graffiti:
+        <button class="chip" type="button">mop marker</button>,
+        <button class="chip" type="button">marker ink</button>,
+        <button class="chip" type="button">wheatpaste</button>,
+        <button class="chip" type="button">stencil</button>,
+        <button class="chip" type="button">throw up</button>, or
+        <button class="chip" type="button" data-random="graf">surprise me</button>
+      </p>
     </section>
 
     <section id="pulled" aria-live="polite"></section>
@@ -347,6 +407,21 @@
         <div class="box-front"><span class="pull-hole"></span><div class="label-holder"><span id="boxLabel">Techniques</span></div></div>
       </div>
       <p class="box-caption">Pick a divider, then pull a card. Anything not in the box, I'll go find.</p>
+    </section>
+
+    <section class="box-wrap graf" aria-label="The graffiti box">
+      <div class="box">
+        <div class="tabs" role="tablist" id="tabsG"></div>
+        <div class="divider-body"></div>
+        <div class="strips" id="stripsG"></div>
+        <div class="box-front">
+          <span class="pull-hole"></span>
+          <span class="drips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <div class="label-holder"><span id="boxLabelG">Inks &amp; Paint</span></div>
+          <span class="box-tag" aria-hidden="true">GRAFFITI</span>
+        </div>
+      </div>
+      <p class="box-caption">The graffiti box: homemade inks, mops, paste and letters. Paint legal walls, your own stuff, or with permission.</p>
     </section>
   </main>
 
@@ -759,6 +834,188 @@ const CARDS = [
 ];
 
 /* ============================================================
+   The graffiti box. Same card format, its own dividers.
+   ============================================================ */
+CATS.push(
+  ["ink", "Inks & Paint", "graf"], ["markers", "Markers & Mops", "graf"], ["tools", "Cans & Rollers", "graf"],
+  ["paste", "Paste & Stickers", "graf"], ["letters", "Letters & Books", "graf"]
+);
+
+const GRAF = [
+  { name: "Alcohol Marker Ink", cat: "ink", aliases: ["marker ink", "mop ink", "graffiti ink", "homemade marker ink", "diy ink", "tag ink", "refill ink"],
+    yields: "About 2 oz of ink",
+    need: ["6–8 dried-out or cheap permanent markers", "2 oz 91% isopropyl alcohol", "Small glass jar with lid", "Pliers", "Gloves", "Funnel or dropper"],
+    steps: ["Pull the back plug off each marker with pliers and slide out the felt ink core.",
+      "Drop the cores into the jar and pour in the alcohol until they're just covered.",
+      "Lid it, shake, and let it soak overnight.",
+      "Squeeze each core out into the jar with gloved fingers and throw the cores away.",
+      "Want it darker? Add more cores and soak again. Want it thinner? Add a splash of alcohol.",
+      "Funnel it into a mop or empty marker."],
+    note: "Alcohol is flammable and the fumes are strong. Mix outside, no flames nearby, and keep the lid tight." },
+
+  { name: "Paint Marker Refill", cat: "ink", aliases: ["paint marker", "paint pen", "refill paint marker", "diy paint marker", "paint pen refill", "acrylic marker"],
+    need: ["Empty refillable paint marker (with mixing ball)", "Fluid or high-flow acrylic paint", "Acrylic flow improver or airbrush medium", "Water", "Cup & stir stick", "Fine strainer or old stocking", "Dropper or syringe"],
+    steps: ["Mix the paint to the thickness of heavy cream: about 3 parts fluid acrylic to 1 part flow improver, plus water a few drops at a time.",
+      "Strain it through the stocking — any lump will clog the nib.",
+      "Pull the nib with pliers (or open the refill cap) and fill the barrel about ¾ full with the dropper.",
+      "Drop the mixing ball back in, reseat the nib, and cap it.",
+      "Shake hard, then pump the nib on scrap paper until paint flows."],
+    note: "Clean the nib with water the same day if the paint gets thick. Acrylic sets for good once it's dry." },
+
+  { name: "Spray Chalk", cat: "ink", aliases: ["chalk spray", "washable spray paint", "temporary spray paint", "sidewalk spray chalk", "spray chalk paint"],
+    yields: "One spray bottle",
+    need: ["1 cup cornstarch", "1 cup warm water", "Food coloring or liquid tempera", "Spray bottle with a wide nozzle", "Funnel"],
+    steps: ["Whisk the cornstarch into the warm water until smooth.",
+      "Stir in coloring until it's brighter than you want (it dries lighter).",
+      "Funnel into the spray bottle.",
+      "Shake before every few sprays — the starch settles fast.",
+      "Spray on pavement. It washes off with a hose or the next rain."],
+    note: "Good way to sketch a piece on the ground before you commit to cans." },
+
+  { name: "Moss Graffiti", cat: "ink", aliases: ["moss paint", "moss art", "living graffiti", "green graffiti", "moss wall"],
+    need: ["2 handfuls of moss (rinsed, soil shaken off)", "2 cups buttermilk or plain yogurt", "2 cups water", "½ tsp sugar", "Blender", "Paintbrush", "Spray bottle of water"],
+    steps: ["Crumble the moss into the blender.",
+      "Add the buttermilk, water and sugar and blend until it's a thick, milkshake-like paste.",
+      "Too runny? Add more moss. Too thick? A little water.",
+      "Brush it onto a porous surface like brick or stone, somewhere shady and damp.",
+      "Mist it with water every day or two for the first few weeks."],
+    note: "Results vary a lot — moss is slow and picky. Shade and steady damp help most." },
+
+  { name: "Mop Marker", cat: "markers", aliases: ["mop", "diy mop", "mops", "dauber", "drippy marker", "homemade mop"],
+    need: ["A small squeeze bottle (2–4 oz)", "A block of firm felt (a chalkboard eraser works)", "Craft knife", "Hot glue or epoxy", "Your ink"],
+    steps: ["Cut a plug of felt slightly wider than the bottle's opening, about 1 inch long.",
+      "Trim the bottle's tip back so the opening fits the felt snugly.",
+      "Push the felt in so about ½ inch sticks out. It should be tight enough not to fall out.",
+      "Seal around the base of the felt with hot glue or epoxy.",
+      "Fill with ink, cap, and squeeze gently onto scrap until the felt is wet through."],
+    note: "Squeeze harder for drips. Test on cardboard first — mops let go fast." },
+
+  { name: "Shoe Polish Squeezer", cat: "markers", aliases: ["squeezer", "shoe polish marker", "kiwi bottle", "dauber marker", "squeeze marker"],
+    need: ["An empty liquid shoe polish bottle with the foam applicator", "Warm soapy water", "Old toothbrush", "Your ink", "Funnel"],
+    steps: ["Pop the foam applicator off.",
+      "Wash the bottle and applicator in warm soapy water until it runs clear; let them dry.",
+      "Funnel your ink into the bottle, about ¾ full.",
+      "Press the applicator back on firmly.",
+      "Tip it over and dab scrap paper until the foam is saturated."],
+    note: "The wide foam tip makes fat, even strokes — great for practicing on paper." },
+
+  { name: "Refill an Empty Marker", cat: "markers", aliases: ["refill marker", "marker refill", "refill a sharpie", "empty marker", "dead marker"],
+    need: ["A dried-out marker", "Pliers", "Your ink (alcohol ink for permanent markers)", "Dropper or syringe", "Paper towel"],
+    steps: ["Grip the nib with pliers and pull it straight out (or pop off the back plug).",
+      "Drip ink onto the felt core inside, slowly, until it stops soaking it up.",
+      "Push the nib back in firmly.",
+      "Stand it nib-down for an hour so the ink moves to the tip."],
+    note: "Match the ink to the marker: alcohol ink for permanent markers, paint for paint markers." },
+
+  { name: "Spray Can Basics", cat: "tools", aliases: ["spray paint", "can control", "spray can", "fat cap", "skinny cap", "caps", "spray paint technique"],
+    need: ["Spray paint", "Caps: skinny (lines) and fat (fills)", "Respirator with organic-vapor cartridges", "Nitrile gloves", "Cardboard to test on"],
+    steps: ["Shake the can for a full minute after the ball starts rattling.",
+      "Test on cardboard first.",
+      "For thin lines, use a skinny cap close to the wall and move fast. For fills, use a fat cap and stand back.",
+      "Keep your wrist moving before you press and after you let go so lines don't start or end with blobs.",
+      "Do outlines last, over the fill, to clean up edges.",
+      "When you're done, turn the can upside down and spray until it's clear so the cap doesn't clog."],
+    note: "Wear the respirator every time, even outdoors. Paint on legal walls, your own stuff, or with permission." },
+
+  { name: "Roller Letters", cat: "tools", aliases: ["roller", "roller graffiti", "extension pole", "big letters", "roller piece"],
+    need: ["Exterior latex paint", "9-inch roller and frame", "Extension pole", "Paint tray", "Chalk for sketching"],
+    steps: ["Sketch the letters big in chalk — every stroke the width of the roller.",
+      "Load the roller fully, then roll off the extra on the tray.",
+      "Lock the pole into the roller frame.",
+      "Pull each stroke in one smooth pass, top to bottom, then side to side.",
+      "Reload often so the lines don't go thin and patchy."],
+    note: "Latex rolls on cheaper than spray covers. Good for huge, simple letters." },
+
+  { name: "Prime a Wall", cat: "tools", aliases: ["buff", "base coat", "wall prep", "primer", "prep a wall", "mural prep"],
+    need: ["Stiff brush and bucket of soapy water", "Exterior primer", "Roller, tray and extension pole", "Brush for edges", "Drop cloth"],
+    steps: ["Scrub off dirt and flaking paint, rinse, and let it dry completely.",
+      "Cut in around the edges with a brush.",
+      "Roll the primer on in overlapping W shapes.",
+      "Let it dry (check the can, usually a few hours).",
+      "Add a second coat, or a background color, before you start painting."],
+    note: "Spray paint grips a primed wall much better and your colors look brighter." },
+
+  { name: "Reverse Graffiti", cat: "tools", aliases: ["clean graffiti", "clean tagging", "grime writing", "dirt art", "pressure washer art"],
+    need: ["A dirty surface you have permission to clean", "Cardboard or plastic stencil", "Stiff brush or pressure washer", "Bucket of water", "Tape"],
+    steps: ["Find dirt or grime on a surface you're allowed to clean.",
+      "Tape the stencil flat against it.",
+      "Scrub or pressure-wash inside the stencil. You're cleaning, not painting.",
+      "Lift the stencil. The image is the clean part.",
+      "It fades as dirt builds up again."],
+    note: "Leaves no paint at all, but it's still someone's wall. Ask first." },
+
+  { name: "Wheatpaste", cat: "paste", aliases: ["wheat paste", "paste up", "paste ups", "poster paste", "wheatpasting", "flour paste glue"],
+    yields: "Enough for a few posters",
+    need: ["1 cup flour", "1 cup cold water", "3 cups boiling water", "2 tbsp sugar (optional, for stick)", "Pot & whisk", "Wide brush", "Bucket", "Posters printed on thin paper"],
+    steps: ["Whisk the flour into the cold water until there are no lumps.",
+      "Stir that into the boiling water and keep stirring over low heat.",
+      "Cook until it turns thick and see-through, a few minutes. Add the sugar.",
+      "Let it cool, then pour it into the bucket.",
+      "Brush paste on the surface, lay the poster on, and brush more paste over the top, smoothing out bubbles.",
+      "Use it the same day — it spoils."],
+    note: "Thin paper (newsprint, copy paper) sticks best. Paste only where you're allowed." },
+
+  { name: "Sticker Slaps", cat: "paste", aliases: ["stickers", "slaps", "slap stickers", "sticker tags", "name tag stickers", "hello my name is"],
+    need: ["Blank labels or name-tag stickers", "Paint markers or mops", "Clear acrylic spray (optional)", "Scrap cardboard"],
+    steps: ["Lay out a stack of stickers on cardboard so you can do them in batches.",
+      "Do the fill colors on all of them first, then go back for outlines.",
+      "Add highlights and shine marks last.",
+      "Spray a light clear coat so they last outside.",
+      "Keep them flat in a book until you trade or stick them."],
+    note: "Do 20 the same way. Repeating one design is how your hand gets fast." },
+
+  { name: "Stencil Cutting", cat: "paste", aliases: ["stencil", "stencils", "stencil art", "spray stencil", "cut a stencil"],
+    need: ["Your image printed high-contrast black and white", "Cardstock, cereal box or acetate", "Craft knife with fresh blades", "Cutting mat", "Repositionable spray adhesive", "Spray paint"],
+    steps: ["Simplify the image to pure black and white.",
+      "Add bridges: thin strips that keep islands (the middle of an O, an eye) attached.",
+      "Tape the print onto the cardstock and cut through both, pulling the knife toward you.",
+      "Mist the back with repositionable adhesive so it sits flat.",
+      "Spray light coats straight on from about 8 inches — too heavy and it bleeds under the edges.",
+      "Peel it off straight up."],
+    note: "Change blades often. A dull blade tears the card." },
+
+  { name: "Blackbook", cat: "letters", aliases: ["black book", "piecebook", "sketchbook", "graffiti sketchbook", "graffiti book"],
+    need: ["Heavy marker paper or mixed-media paper", "Two pieces of black cardboard for covers", "Hole punch", "Binder rings or a long-stitch with waxed thread", "Markers"],
+    steps: ["Cut the paper and covers to the same size, landscape is best for long pieces.",
+      "Punch three holes along the short side of each sheet and cover.",
+      "Bind with rings so you can add pages, or sew a simple stitch through the holes.",
+      "First pages: just write your name over and over in different styles.",
+      "Date every page so you can see your letters change."],
+    note: "Leave blank pages for other writers to bomb. That's what a blackbook is for." },
+
+  { name: "Tag Practice", cat: "letters", aliases: ["tag", "tagging", "handstyle", "hand style", "tags", "signature"],
+    need: ["Pages of cheap paper", "One marker you like", "A name (short, 3–5 letters)", "Timer"],
+    steps: ["Write your name 50 times without lifting your arm off the table — move from your shoulder, not your fingers.",
+      "Circle the 3 that feel best.",
+      "Copy those letters slowly, then faster and faster.",
+      "Work on connections: how each letter flows into the next one.",
+      "Add one thing that's yours: a flick, an underline, a star.",
+      "Practice on paper every day for a week before it goes anywhere else."],
+    note: "Speed comes from repetition. Tags are a signature, so keep it the same every time." },
+
+  { name: "Bubble Letters", cat: "letters", aliases: ["throw up", "throw-up", "throwie", "throwies", "bubble letter", "bubble font"],
+    need: ["Pencil", "Marker for outline", "Two colors: fill and outline", "Paper"],
+    steps: ["Write your name in skinny pencil letters, close together.",
+      "Draw a round, puffy outline around each letter, letting the outlines overlap and merge.",
+      "Erase the skinny lines inside.",
+      "Fill with one fast color, using big sweeping strokes.",
+      "Outline in the second color, a little thicker on the bottom and right for weight.",
+      "Add a few white shine marks on the top left."],
+    note: "Throw-ups are meant to be quick: two colors, done in minutes." },
+
+  { name: "Mural Grid Transfer", cat: "letters", aliases: ["grid method", "mural", "scale up", "mural grid", "transfer a sketch", "enlarge a sketch"],
+    need: ["Your sketch", "Ruler", "Chalk or charcoal", "Chalk line or level", "Measuring tape"],
+    steps: ["Draw a grid of equal squares over your sketch and number the rows and columns.",
+      "Measure the wall and draw the same grid, scaled up, in chalk.",
+      "Copy one square at a time, matching where lines cross each edge.",
+      "Step back often to check proportions.",
+      "Paint over the chalk lines. Brush off any extra chalk when you're done."],
+    note: "No grid? A projector at night works too." }
+];
+GRAF.forEach(c => { c.box = "graf"; });
+CARDS.push(...GRAF);
+
+/* ============================================================
    Finding a card
    ============================================================ */
 const $ = s => document.querySelector(s);
@@ -804,13 +1061,13 @@ function lookup(raw) {
   return { q, hit, also };
 }
 
-function guideLinks(term) {
-  const t = enc(term);
+function guideLinks(term, graf) {
+  const t = enc(graf && !/graffiti/i.test(term) ? term + " graffiti" : term);
   return [
     { label: "Step-by-step guides on Instructables", url: `https://www.instructables.com/search/?q=${t}`, main: true },
     { label: "How-to articles on wikiHow", url: `https://www.wikihow.com/wikiHowTo?search=${t}` },
-    { label: "Video tutorials on YouTube", url: `https://www.youtube.com/results?search_query=${enc(term + " tutorial")}` },
-    { label: "The history, on Wikipedia", url: `https://en.wikipedia.org/wiki/Special:Search?search=${t}` }
+    { label: "Video tutorials on YouTube", url: `https://www.youtube.com/results?search_query=${t}+tutorial` },
+    { label: "The history, on Wikipedia", url: `https://en.wikipedia.org/wiki/Special:Search?search=${enc(term)}` }
   ];
 }
 const idOf = name => norm(name).replace(/ /g, "-");
@@ -844,8 +1101,9 @@ function updateCount() { $("#count").textContent = red.length; }
    Rendering a card
    ============================================================ */
 function cardData(c) {
-  return { id: idOf(c.name), name: c.name, cat: c.cat, no: CARDS.indexOf(c) + 1, yields: c.yields || "",
-    need: c.need, steps: c.steps, note: c.note, links: guideLinks(c.name) };
+  const same = CARDS.filter(x => boxOf(x) === boxOf(c));
+  return { id: idOf(c.name), name: c.name, cat: c.cat, box: boxOf(c), no: same.indexOf(c) + 1, yields: c.yields || "",
+    need: c.need, steps: c.steps, note: c.note, links: guideLinks(c.name, boxOf(c) === "graf") };
 }
 
 function renderCard(d, opts = {}) {
@@ -860,9 +1118,9 @@ function renderCard(d, opts = {}) {
   const card = h("article", { class: "card result" },
     h("div", { class: "card-head" },
       h("h2", {}, d.name),
-      h("span", { class: "no" }, d.no ? "No. " + String(d.no).padStart(3, "0") : "No. —")),
+      h("span", { class: "no" }, d.no ? "No. " + (d.box === "graf" ? "G-" : "") + String(d.no).padStart(3, "0") : "No. —")),
     h("div", { class: "meta" },
-      h("span", { class: "stamp" }, d.found ? "From the wide world" : catName(d.cat)),
+      h("span", { class: d.box === "graf" ? "stamp graf" : "stamp" }, d.found ? "From the wide world" : catName(d.cat)),
       d.yields ? h("span", { class: "no" }, "Makes: " + d.yields) : null),
     d.desc ? h("p", { class: "desc" }, d.desc) : null,
     d.need && d.need.length ? [h("h3", {}, "You'll need"), h("ul", { class: "materials" }, d.need.map(x => h("li", {}, x)))] : null,
@@ -943,20 +1201,22 @@ async function describe(term) {
 /* ============================================================
    The box: dividers + card strips
    ============================================================ */
-let currentCat = "paint";
-function renderTabs() {
-  const tabs = $("#tabs");
-  tabs.replaceChildren(...CATS.map(([k, label]) =>
-    h("button", { class: "tab", role: "tab", type: "button", "aria-selected": String(k === currentCat),
-      onclick: () => { currentCat = k; renderTabs(); renderStrips(); } }, label)));
-}
-function renderStrips() {
-  const list = CARDS.filter(c => c.cat === currentCat);
-  $("#boxLabel").textContent = catName(currentCat);
-  $("#strips").replaceChildren(...list.map(c =>
+const BOXES = {
+  art: { tabs: "#tabs", strips: "#strips", label: "#boxLabel", cat: "paint" },
+  graf: { tabs: "#tabsG", strips: "#stripsG", label: "#boxLabelG", cat: "ink" }
+};
+const boxOf = c => c.box || "art";
+function renderBox(key) {
+  const b = BOXES[key];
+  $(b.tabs).replaceChildren(...CATS.filter(c => (c[2] || "art") === key).map(([k, label]) =>
+    h("button", { class: "tab", role: "tab", type: "button", "aria-selected": String(k === b.cat),
+      onclick: () => { b.cat = k; renderBox(key); } }, label)));
+  $(b.label).textContent = catName(b.cat);
+  $(b.strips).replaceChildren(...CARDS.filter(c => c.cat === b.cat).map(c =>
     h("button", { class: "strip", type: "button", onclick: () => show(c.name) },
       h("span", {}, c.name), h("small", {}, isSaved(idOf(c.name)) ? "♥ saved" : c.need.length + " things"))));
 }
+function renderStrips() { renderBox("art"); renderBox("graf"); }
 
 /* ============================================================
    The red box
@@ -1019,14 +1279,13 @@ function flyToTin(card) {
    ============================================================ */
 $("#askForm").addEventListener("submit", e => { e.preventDefault(); const v = $("#q").value.trim(); if (v) show(v); });
 document.querySelectorAll(".try .chip").forEach(b => b.addEventListener("click", () => {
-  show(b.hasAttribute("data-random") ? CARDS[Math.floor(Math.random() * CARDS.length)].name : b.textContent);
+  show(b.hasAttribute("data-random") ? (p => p[Math.floor(Math.random() * p.length)].name)(b.dataset.random === "graf" ? GRAF : CARDS.filter(c => boxOf(c) === "art")) : b.textContent);
 }));
 $("#tin").addEventListener("click", openRed);
 $("#closeRed").addEventListener("click", closeRed);
 $("#overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeRed(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#overlay").hidden) closeRed(); });
 
-renderTabs();
 renderStrips();
 updateCount();
 </script>

@@ -226,7 +226,7 @@ body.closed .pg{opacity:0}
   <span class="tab">Personal file · eyes only</span>
   <div class="folder">
     <h1>What the Internet Knows</h1>
-    <p class="lede">A checklist for looking yourself up the way a stranger would, then cleaning up what you find. Fill in your own details. The page turns them into searches and opt-out links, and you tick things off as you go.</p>
+    <p class="lede">A checklist for looking yourself up the way a stranger would, then cleaning up what you find. Fill in your own details. The page turns them into searches and opt-out links, and you check things off as you go.</p>
     <div class="subject mono">SUBJECT: <b id="subj">—</b></div>
 
     <form class="intake" id="intake" autocomplete="off" onsubmit="return false">
@@ -275,7 +275,7 @@ body.closed .pg{opacity:0}
 
 <footer class="wrap pg">
   <h2 class="type" style="font-size:24px">Close the file</h2>
-  <p>Data brokers re-add people all the time, so plan to run this again every few months. Your ticks stay on this device.</p>
+  <p>Data brokers re-add people all the time, so plan to run this again every few months. Your checkmarks stay on this device.</p>
   <div class="final">
     <button id="ics">📅 Remind me in 3 months (.ics)</button>
     <button id="export">⬇ Download my checklist (.md)</button>
@@ -540,7 +540,7 @@ $('export').addEventListener('click', ()=>{
   download('digital-footprint.md', lines.join('\n'), 'text/markdown');
 });
 $('reset').addEventListener('click', ()=>{
-  if (!confirm('Clear your details and every tick on this device?')) return;
+  if (!confirm('Clear your details and every checkmark on this device?')) return;
   Object.values(K).forEach(store.del); done={}; plat={};
   Object.values(fields).forEach(f=>f.value=''); $('remember').checked=false; render();
 });
@@ -588,7 +588,7 @@ function closeFile(){
   scene.removeAttribute('aria-hidden');
   document.querySelectorAll('.drawer.open').forEach(d=>d.classList.remove('open'));
   $('yourFile').style.visibility = '';
-  sub.textContent = 'Filed away. Your ticks are saved on this device.';
+  sub.textContent = 'Filed away. Your checkmarks are saved on this device.';
   document.querySelector('.drawer.you').focus();
 }
 document.querySelectorAll('.drawer').forEach(d=>d.addEventListener('click', ()=>{
