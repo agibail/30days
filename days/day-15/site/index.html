@@ -19,7 +19,7 @@
     button { font: inherit; color: inherit; cursor: pointer; }
 
     header.top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 22px clamp(16px, 4vw, 48px); }
-    .brand { font-weight: 900; font-size: 22px; letter-spacing: -0.02em; font-style: italic; }
+    .brand { white-space: nowrap; font-weight: 900; font-size: 22px; letter-spacing: -0.02em; font-style: italic; }
     .brand span { display: inline-block; animation: spin 18s linear infinite; }
     .meta { font: 13px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--soft); text-align: right; }
 
@@ -138,6 +138,9 @@
     }
     $("rays").innerHTML = rays;
 
+    // During the first run of 31 days, objects after today stay sealed; after that the whole drawer is open.
+    const isSealed = i => daysSince(new Date()) < N && i > todayIndex();
+
     let current = todayIndex();
 
     function show(i, push) {
@@ -145,7 +148,7 @@
       const it = ITEMS[i], t = todayIndex(), d = dateFor(i);
       $("disc").innerHTML = `<div class="drawing" style="width:100%;height:100%;display:grid;place-items:center">${svg(it.draw, it.name)}</div>`;
       $("no").innerHTML = `<b>No. ${String(i + 1).padStart(2, "0")}</b><span>${i === t ? "today's yellow" : fmt(d)}</span>` +
-        (i > t ? `<span class="peek">sneak peek · out ${fmt(d, { month: "short", day: "numeric" })}</span>` : "");
+        (isSealed(i) ? `<span class="peek">sneak peek · out ${fmt(d, { month: "short", day: "numeric" })}</span>` : "");
       $("name").textContent = it.name;
       $("where").textContent = `${it.when} · ${it.where}`;
       $("story").innerHTML = it.story.map(p => `<p>${p}</p>`).join("");
@@ -161,7 +164,7 @@
     function renderGrid() {
       const t = todayIndex();
       $("grid").innerHTML = ITEMS.map((it, i) => {
-        const sealed = i > t;
+        const sealed = isSealed(i);
         const cls = `card${i === current ? " on" : ""}${sealed ? " sealed" : ""}`;
         const art = sealed ? `<div class="art">?</div>` : svg(it.draw, "");
         const title = sealed ? `opens ${fmt(dateFor(i), { month: "short", day: "numeric" })}` : it.name;
