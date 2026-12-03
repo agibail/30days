@@ -3,6 +3,7 @@
 Every change to the 30 Days project, newest first. Entries are added by `./30 save`.
 
 <!-- new entries go below this line -->
+- 2026-12-03 08:46 · **Day 08** · Use the real LUBOV artwork: the provided PNG is now the lettering on the box and the page title, with its red background keyed out
 - 2026-12-03 08:37 · **Day 29** · Rename to The Net; hide the works tray and the controls panel with drop-down toggles for a clearer view while sculpting
 - 2026-11-28 11:12 · **Day 29** · Sculpt the net into any form: pull, puff and smooth brushes, a hold-its-form slider, cut and mend ropes, undo, and new free-form starting shapes (ribbon, cascade, cave, drips, ripple, bloom)
 - 2026-11-28 10:08 · **Day 29** · Yellow Net: a 3D, moldable yellow rope canopy over NYC sidewalks (Times Square, Washington Sq, Flatiron, DUMBO) where you clip up prints with yellow binder clips; add Google Earth screenshots as yellow-washed backdrops

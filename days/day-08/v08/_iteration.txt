@@ -1,0 +1,1 @@
+2026-12-03 08:46	Use the real LUBOV artwork: the provided PNG is now the lettering on the box and the page title, with its red background keyed out

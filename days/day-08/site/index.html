@@ -29,11 +29,8 @@
   header { text-align: center; padding: 28px 16px 0; }
   header .day { margin: 0; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
   h1 { margin: 8px 0 0; line-height: 0; font-size: 0; }
-  .title-svg { display: block; margin: 0 auto; height: clamp(38px, 9vw, 66px); max-width: 92vw; overflow: visible; }
-  /* outline + engraved inline, like the LUBOV lettering */
-  .engraved text { font-family: "Gilda Display", Didot, serif; letter-spacing: .02em; }
-  .engraved .main { fill: none; stroke: #1a1714; stroke-width: 1.1px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-  .engraved .inline { fill: none; stroke: #1a1714; stroke-width: .9px; vector-effect: non-scaling-stroke; }
+  /* the title is the LUBOV artwork itself (media/lubov.png), with its red background keyed out */
+  .title-svg { display: block; margin: 0 auto; width: min(360px, 78vw); aspect-ratio: 1700 / 435; }
   .count { margin: 8px 0 0; color: var(--muted); font-size: 13px; min-height: 1.5em; }
 
   /* ---------- scene ---------- */
@@ -154,11 +151,13 @@
 <body>
 
 <header>
-  <p class="day">Day 08</p>
-  <h1 aria-label="Fran Memory Box"><svg class="title-svg engraved" id="titleSvg" viewBox="0 0 900 120" aria-hidden="true">
-    <defs><clipPath id="titleClip"><text x="0" y="100" font-size="100">Fran Memory Box</text></clipPath></defs>
-    <text class="main" x="0" y="100" font-size="100">Fran Memory Box</text>
-    <text class="inline" x="3.6" y="97.6" font-size="100" clip-path="url(#titleClip)">Fran Memory Box</text>
+  <p class="day">Day 08 · Fran Memory Box</p>
+  <h1 aria-label="LUBOV"><svg class="title-svg" viewBox="50 65 1700 435" aria-hidden="true">
+    <defs>
+      <!-- keep only the dark lines: alpha comes from how un-red each pixel is -->
+      <filter id="inkTitle" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .08  0 0 0 0 .07  0 0 0 0 .06  -2.6 0 0 0 1.7"/></filter>
+    </defs>
+    <image href="../media/lubov.png" x="0" y="0" width="1792" height="562" filter="url(#inkTitle)"/>
   </svg></h1>
   <p class="count" id="count"></p>
 </header>
@@ -214,12 +213,11 @@
     <path d="M96 205 L504 205 L498 588 L102 588 Z" fill="url(#gSheen)"/>
     <path d="M97 210 L102 586" stroke="#fff" stroke-opacity=".07" stroke-width="1.2"/>
 
-    <!-- LUBOV: outlined letters with an engraved inline running inside each stroke -->
-    <clipPath id="lubovClip"><text x="300" y="338" font-size="100" text-anchor="middle" font-family="'Gilda Display', Didot, serif" letter-spacing="2">LUBOV</text></clipPath>
-    <g font-family="'Gilda Display', Didot, serif" font-size="100" text-anchor="middle" letter-spacing="2" fill="none" stroke="#0b0201" stroke-linejoin="round">
-      <text x="300" y="338" stroke-width="1.6" vector-effect="non-scaling-stroke">LUBOV</text>
-      <text x="303.8" y="335.6" stroke-width="1.35" vector-effect="non-scaling-stroke" clip-path="url(#lubovClip)">LUBOV</text>
-    </g>
+    <!-- LUBOV: the provided artwork (media/lubov.png), red background keyed out so only the lines sit on the box -->
+    <filter id="inkBox" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 .04  0 0 0 0 .01  0 0 0 0 .01  -2.6 0 0 0 1.7"/></filter>
+    <svg x="130" y="258" width="340" height="87" viewBox="50 65 1700 435" preserveAspectRatio="xMidYMid meet">
+      <image href="../media/lubov.png" x="0" y="0" width="1792" height="562" filter="url(#inkBox)"/>
+    </svg>
 
     <!-- lid: top face -->
     <path id="lidTop" d="M116 62 L484 62 L516 174 L84 174 Z" fill="url(#gTop)" filter="url(#hammer)"/>
@@ -380,16 +378,7 @@
   }
   pose();
   addEventListener('resize', () => { G = null; if (!busy) pose(); });
-  function fitTitle() {
-    const svg = $('titleSvg'), t = svg.querySelector('.main');
-    try {
-      const b = t.getBBox(), pad = 6;
-      svg.setAttribute('viewBox', `${b.x - pad} ${b.y - pad} ${b.width + pad * 2} ${b.height + pad * 2}`);
-      svg.style.aspectRatio = `${b.width + pad * 2} / ${b.height + pad * 2}`;
-    } catch {}
-  }
-  fitTitle();
-  document.fonts && document.fonts.ready.then(() => { G = null; fitTitle(); if (!busy) pose(); });
+  document.fonts && document.fonts.ready.then(() => { G = null; if (!busy) pose(); });
 
   function tween(ms, fn, ease = t => t) {
     if (reduce) ms = Math.min(ms, 120);
