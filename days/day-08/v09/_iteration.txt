@@ -1,0 +1,1 @@
+2026-12-03 09:14	Remove the Day 08 label and the LUBOV title at the top; keep Fran Memory Box as the title
