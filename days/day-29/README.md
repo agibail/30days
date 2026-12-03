@@ -1,5 +1,5 @@
 ---
-title: Yellow Net
+title: The Net
 date: 2026-11-28
 type: website
 ---

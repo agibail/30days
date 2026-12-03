@@ -1,0 +1,1 @@
+2026-12-03 08:37	Rename to The Net; hide the works tray and the controls panel with drop-down toggles for a clearer view while sculpting

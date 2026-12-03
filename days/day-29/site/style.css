@@ -107,3 +107,11 @@ kbd { font: 700 10px var(--mono); border: 1px solid currentColor; border-radius:
   .subtools { justify-self: center; }
   .subtools .inline input { width: 80px; }
 }
+
+/* collapsible panel + works tray */
+.panel-toggle { display: block; position: fixed; top: 16px; right: 16px; z-index: 3; border: 1.5px solid var(--ink); background: var(--net); border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 12.5px; cursor: pointer; box-shadow: 0 2px 0 var(--ink); }
+.panel { top: 56px; max-height: calc(100vh - 72px); }
+.panel.closed { display: none; }
+.tray-toggle { justify-self: center; border: 1.5px solid var(--line); background: var(--paper); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 999px; padding: 3px 12px; font-size: 12px; font-weight: 500; cursor: pointer; color: var(--ink-soft); }
+.tray-toggle:hover { background: #fff1b0; }
+@media (max-width: 860px) { .tray-toggle { justify-self: center; } .panel { max-height: 52vh; } }

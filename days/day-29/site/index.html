@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Day 29 · Yellow Net</title>
+  <title>Day 29 · The Net</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -22,11 +22,11 @@
 
   <header class="title">
     <div class="eyebrow">Day 29 · public art proposal</div>
-    <h1>Yellow Net</h1>
+    <h1>The Net</h1>
     <p>A canopy over the sidewalk where anyone can clip up their work with warm yellow binder clips.</p>
   </header>
 
-  <button id="panel-toggle" class="panel-toggle" aria-expanded="true" aria-controls="panel">Controls</button>
+  <button id="panel-toggle" class="panel-toggle" aria-expanded="true" aria-controls="panel">Controls ▾</button>
 
   <aside id="panel" class="panel">
     <section>
@@ -95,7 +95,8 @@
       <button id="mend">Mend all cuts</button>
     </div>
     <p class="hint" id="hint"></p>
-    <div class="tray-wrap">
+    <button id="tray-toggle" class="tray-toggle" aria-expanded="true" aria-controls="tray-wrap">Hide works ▾</button>
+    <div class="tray-wrap" id="tray-wrap">
       <div class="tray" id="tray" aria-label="Works to clip up"></div>
       <div class="actions">
         <button id="fill">Fill with work</button>

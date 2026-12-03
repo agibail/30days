@@ -1,4 +1,4 @@
-// Day 29 · Yellow Net
+// Day 29 · The Net
 // A cloth-simulated rope net you can mold, pole by pole, over a yellow-washed New York sidewalk.
 // Clip prints onto it with warm yellow binder clips.
 
@@ -1130,11 +1130,13 @@ function buildUI() {
   $('#reset-view').onclick = homeView;
   $('#save').onclick = () => {
     marker.visible = false; renderer.render(scene, camera);
-    const a = document.createElement('a'); a.download = `yellow-net-${place.slug}.png`; a.href = renderer.domElement.toDataURL('image/png'); a.click();
+    const a = document.createElement('a'); a.download = `the-net-${place.slug}.png`; a.href = renderer.domElement.toDataURL('image/png'); a.click();
   };
   const toggle = $('#panel-toggle'), panel = $('#panel');
-  if (matchMedia('(max-width: 860px)').matches) { panel.classList.add('closed'); toggle.setAttribute('aria-expanded', 'false'); }
-  toggle.onclick = () => { const closed = panel.classList.toggle('closed'); toggle.setAttribute('aria-expanded', String(!closed)); };
+  if (matchMedia('(max-width: 860px)').matches) { panel.classList.add('closed'); toggle.setAttribute("aria-expanded", "false"); } else toggle.textContent = "Hide controls ▴";
+  toggle.onclick = () => { const closed = panel.classList.toggle("closed"); toggle.textContent = closed ? "Controls ▾" : "Hide controls ▴"; toggle.setAttribute('aria-expanded', String(!closed)); };
+  const tt = $("#tray-toggle"), tw = $("#tray-wrap");
+  tt.onclick = () => { tw.hidden = !tw.hidden; tt.textContent = tw.hidden ? "Show works ▴" : "Hide works ▾"; tt.setAttribute("aria-expanded", String(!tw.hidden)); };
 }
 
 function renderTray() {
