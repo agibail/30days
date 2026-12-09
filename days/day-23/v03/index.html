@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Day 23 · Neon Pen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --neon: #dfff00;
+      --neon-soft: rgba(223, 255, 0, .16);
+      --bg: #050505;
+      --panel: rgba(14, 14, 14, .82);
+      --line: rgba(255, 255, 255, .12);
+      --text: #f2f2ea;
+      --muted: rgba(242, 242, 234, .55);
+      --glow: 1;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+    body { font: 15px/1.45 "Space Grotesk", system-ui, sans-serif; }
+    button, input, select { font: inherit; color: inherit; }
+
+    /* ---------- stage ---------- */
+    #stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #000; overflow: hidden; cursor: crosshair; }
+    #stage video, #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #video { object-fit: fill; transition: opacity .3s, filter .3s; }
+    #stage.mirror #video { transform: scaleX(-1); }
+    #stage[data-bg="dim"] #video { opacity: .55; filter: saturate(.55) brightness(.75); }
+    #stage[data-bg="black"] #video { opacity: 0; }
+    #inkWrap {
+      position: absolute; inset: 0;
+      /* two glow layers on one composited layer (was three on the line canvas) */
+      filter:
+        drop-shadow(0 0 calc(5px * var(--glow)) var(--neon))
+        drop-shadow(0 0 calc(20px * var(--glow)) rgba(223, 255, 0, .75));
+      will-change: filter;
+    }
+    #hud { pointer-events: none; }
+
+    /* ---------- top bar ---------- */
+    .top { position: fixed; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; pointer-events: none; z-index: 5; }
+    .brand { font-weight: 700; letter-spacing: -.02em; font-size: 20px; color: var(--neon); text-shadow: 0 0 10px rgba(223,255,0,.7), 0 0 26px rgba(223,255,0,.4); }
+    .brand small { color: var(--muted); font-weight: 400; font-size: 13px; text-shadow: none; margin-left: 8px; }
+    .pill { font: 12px/1 "Space Mono", monospace; padding: 8px 12px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(10px); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .pill i { width: 8px; height: 8px; border-radius: 50%; background: #555; display: inline-block; }
+    .pill.found i { background: var(--neon); box-shadow: 0 0 8px var(--neon); }
+    .pill.inkoff i { background: #ff5a3c; box-shadow: 0 0 8px #ff5a3c; }
+
+    /* ---------- dock ---------- */
+    .dock { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(14px); z-index: 5; max-width: calc(100vw - 32px); }
+    .dock button { background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 8px 11px; cursor: pointer; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .dock button:hover { background: rgba(255,255,255,.07); }
+    .dock button.on { border-color: var(--neon); color: var(--neon); background: var(--neon-soft); }
+    .dock button.primary { background: var(--neon); color: #000; font-weight: 700; }
+    .dock kbd { font: 10px/1 "Space Mono", monospace; opacity: .5; border: 1px solid currentColor; border-radius: 4px; padding: 2px 4px; }
+    .dock .sep { width: 1px; align-self: stretch; background: var(--line); margin: 2px 4px; }
+
+    /* ---------- settings panel ---------- */
+    .panel { position: fixed; right: 16px; top: 60px; width: 270px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(14px); z-index: 6; display: none; max-height: calc(100vh - 150px); overflow: auto; }
+    .panel.open { display: block; }
+    .panel h3 { margin: 0 0 12px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+    .row { margin-bottom: 14px; }
+    .row label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+    .row label span:last-child { font-family: "Space Mono", monospace; color: var(--muted); }
+    .row input[type=range] { width: 100%; accent-color: var(--neon); }
+    .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { flex: 1; background: transparent; border: 0; padding: 7px 4px; font-size: 13px; cursor: pointer; }
+    .seg button.on { background: var(--neon); color: #000; font-weight: 700; }
+    .swatch { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--muted); }
+    .swatch b { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line); display: inline-block; flex: none; }
+    .hint { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+    .linkbtn { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; margin-top: 8px; }
+
+    #maskView { position: fixed; left: 16px; bottom: 90px; width: 200px; border-radius: 10px; border: 1px solid var(--line); background: #000; z-index: 4; display: none; image-rendering: pixelated; }
+    #maskView.show { display: block; }
+
+    /* ---------- intro ---------- */
+    .intro { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: radial-gradient(ellipse at 50% 40%, #151a00 0%, #050505 65%); }
+    .intro.hide { display: none; }
+    .card { max-width: 520px; text-align: center; }
+    .card h1 { font-size: clamp(48px, 13vw, 104px); line-height: .9; letter-spacing: -.05em; margin: 0 0 18px; color: var(--neon); text-shadow: 0 0 8px rgba(223,255,0,.9), 0 0 30px rgba(223,255,0,.55), 0 0 80px rgba(223,255,0,.35); }
+    .card p { color: var(--muted); margin: 0 auto 10px; max-width: 440px; }
+    .card ol { text-align: left; color: var(--muted); max-width: 400px; margin: 18px auto 26px; padding-left: 22px; }
+    .card ol b { color: var(--text); font-weight: 500; }
+    .go { background: var(--neon); color: #000; border: 0; border-radius: 99px; padding: 14px 30px; font-size: 17px; font-weight: 700; cursor: pointer; box-shadow: 0 0 24px rgba(223,255,0,.5); }
+    .go:hover { box-shadow: 0 0 40px rgba(223,255,0,.8); }
+    .err { color: #ff8a70; margin-top: 16px; min-height: 1.4em; }
+    .tiny { font-size: 12px; opacity: .7; margin-top: 18px !important; }
+
+    .toast { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); background: var(--neon); color: #000; font-weight: 700; padding: 8px 14px; border-radius: 99px; z-index: 9; opacity: 0; transition: opacity .25s; pointer-events: none; }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 640px) {
+      .dock kbd { display: none; }
+      .dock button { padding: 8px 8px; }
+      .brand small { display: none; }
+      .panel { left: 16px; right: 16px; width: auto; }
+      #maskView { width: 120px; bottom: 140px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="stage" class="mirror" data-bg="dim">
+    <video id="video" playsinline muted></video>
+    <div id="inkWrap"><canvas id="ink"></canvas><canvas id="core"></canvas></div>
+    <canvas id="hud"></canvas>
+  </div>
+
+  <div class="top">
+    <div class="brand">Neon Pen <small>draw in the air</small></div>
+    <div class="pill" id="status"><i></i><span>Starting…</span></div>
+  </div>
+
+  <canvas id="maskView"></canvas>
+
+  <div class="panel" id="panel">
+    <h3>Pen</h3>
+    <div class="row">
+      <div class="swatch"><b id="swatch"></b><span id="swatchText">Tracking neon yellow</span></div>
+      <p class="hint">Not catching it? Click <b>Pick color</b>, then click on the pen in the picture.</p>
+      <button class="linkbtn" id="pickBtn">Pick color</button>
+      <button class="linkbtn" id="resetColor">Reset</button>
+    </div>
+    <div class="row">
+      <label><span>Tracking point</span></label>
+      <div class="seg" id="pointMode">
+        <button data-v="tip" class="on">Pen tip</button>
+        <button data-v="back">Cap end</button>
+        <button data-v="center">Center</button>
+      </div>
+      <p class="hint">The dashed line shows the pen body; the ring is the end that draws. Wrong end? Press <b>X</b> or Flip.</p>
+      <button class="linkbtn" id="flipBtn">⇅ Flip end</button>
+    </div>
+    <div class="row">
+      <label><span>Tip reach</span><span id="reachV"></span></label>
+      <input type="range" id="reach" min="0" max="50" value="15">
+      <p class="hint">How far past the yellow the nib sits (your hand and the metal tip aren't yellow).</p>
+    </div>
+    <div class="row">
+      <label><span>Color range</span><span id="tolV"></span></label>
+      <input type="range" id="tol" min="6" max="40" value="18">
+    </div>
+    <div class="row">
+      <label><span>Brightness floor</span><span id="vminV"></span></label>
+      <input type="range" id="vmin" min="10" max="90" value="42">
+    </div>
+    <div class="row">
+      <label><span>Smoothing</span><span id="smoothV"></span></label>
+      <input type="range" id="smooth" min="0" max="100" value="30">
+    </div>
+
+    <h3 style="margin-top:20px">Ink</h3>
+    <div class="row">
+      <label><span>Line width</span><span id="widthV"></span></label>
+      <input type="range" id="width" min="2" max="40" value="9">
+    </div>
+    <div class="row">
+      <label><span>Glow</span><span id="glowV"></span></label>
+      <input type="range" id="glow" min="0" max="250" value="100">
+    </div>
+    <div class="row">
+      <label><span>Fade after</span><span id="fadeV"></span></label>
+      <input type="range" id="fade" min="1" max="20" value="4">
+      <p class="hint">Only when Fade is on (light-painting mode).</p>
+    </div>
+
+    <h3 style="margin-top:20px">View</h3>
+    <div class="row">
+      <label><span>Background</span></label>
+      <div class="seg" id="bgMode">
+        <button data-v="camera">Camera</button>
+        <button data-v="dim" class="on">Dim</button>
+        <button data-v="black">Black</button>
+      </div>
+    </div>
+    <div class="row">
+      <label><span>Mirror</span></label>
+      <div class="seg" id="mirrorMode">
+        <button data-v="1" class="on">On</button>
+        <button data-v="0">Off</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dock" id="dock">
+    <button id="inkBtn" class="on" title="Ink on/off">✎ Ink <kbd>Space</kbd></button>
+    <span class="sep"></span>
+    <button id="undoBtn" title="Undo last stroke">↶ Undo <kbd>Z</kbd></button>
+    <button id="clearBtn" title="Clear everything">✕ Clear <kbd>C</kbd></button>
+    <button id="fadeBtn" title="Lines fade away">◌ Fade <kbd>F</kbd></button>
+    <button id="maskBtn" title="Show what the camera sees as pen">◧ Mask <kbd>M</kbd></button>
+    <span class="sep"></span>
+    <button id="saveBtn" title="Save as PNG">↓ Save <kbd>S</kbd></button>
+    <button id="setBtn" title="Settings">⚙</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="intro" id="intro">
+    <div class="card">
+      <h1>Neon<br>Pen</h1>
+      <p>Hold up a neon yellow pen and draw in the air. The camera follows the pen and leaves a glowing line behind it.</p>
+      <ol>
+        <li>Allow the <b>camera</b>. Nothing leaves your computer.</li>
+        <li>Hold the pen so the <b>yellow body</b> is visible.</li>
+        <li>The ring follows the <b>tip</b>. If it grabs the cap end, press <b>X</b>.</li>
+        <li>Press <b>Space</b> to lift or drop the ink between words.</li>
+      </ol>
+      <button class="go" id="startBtn">Start drawing</button>
+      <div class="err" id="err"></div>
+      <p class="tiny">Works best with even light and no other neon yellow in the frame.</p>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

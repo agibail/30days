@@ -5,15 +5,20 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const stage = $('#stage'), video = $('#video'), ink = $('#ink'), hud = $('#hud');
-  const ictx = ink.getContext('2d'), hctx = hud.getContext('2d');
+  const core = $('#core');
+  const ictx = ink.getContext('2d'), cctx = core.getContext('2d'), hctx = hud.getContext('2d');
   const maskView = $('#maskView'), mctx = maskView.getContext('2d');
   const statusEl = $('#status'), statusText = statusEl.querySelector('span');
 
   // Small processing canvas: tracking runs at this resolution.
   const PW = 256;
   let PH = 144;
+  // The GPU canvas shrinks the camera frame; only the tiny result is read back to the CPU.
+  const gpu = document.createElement('canvas');
+  const gctx = gpu.getContext('2d');
   const proc = document.createElement('canvas');
   const pctx = proc.getContext('2d', { willReadFrequently: true });
+  let fps = 0, fpsCount = 0, fpsT = 0;
   let mask, labels, stack;
 
   // ---------- settings ----------
@@ -23,7 +28,7 @@
     sMin: DEFAULT_COLOR.sMin,
     tol: 18,                   // hue tolerance in degrees
     vMin: 0.42,
-    smooth: 55,
+    smooth: 30,
     width: 9,                  // px at 1000px stage width
     glow: 100,
     fadeSec: 4,
@@ -77,14 +82,16 @@
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        // Ask for 60fps: halves the wait for each new frame on cameras that support it.
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 }, facingMode: 'user' },
         audio: false,
       });
       video.srcObject = stream;
       await video.play();
       $('#intro').classList.add('hide');
       layout();
-      requestAnimationFrame(loop);
+      scheduleTrack();
+      requestAnimationFrame(renderLoop);
     } catch (e) {
       err.textContent = e.name === 'NotAllowedError'
         ? 'Camera permission was blocked. Allow it in the address bar and try again.'
@@ -99,15 +106,17 @@
     if (h > innerHeight) { h = innerHeight; w = h * ar; }
     stage.style.width = w + 'px';
     stage.style.height = h + 'px';
-    dpr = Math.min(2, devicePixelRatio || 1);
+    // Capped at 1.5x: the glow is soft anyway, and fewer pixels = cheaper glow every frame.
+    dpr = Math.min(1.5, devicePixelRatio || 1);
     W = Math.round(w * dpr); H = Math.round(h * dpr);
-    for (const c of [ink, hud]) { c.width = W; c.height = H; }
+    for (const c of [ink, core, hud]) { c.width = W; c.height = H; }
     PH = Math.round(PW / ar);
-    proc.width = PW; proc.height = PH;
+    proc.width = gpu.width = PW; proc.height = gpu.height = PH;
     maskView.width = PW; maskView.height = PH;
     mask = new Uint8Array(PW * PH);
     labels = new Int32Array(PW * PH);
     stack = new Int32Array(PW * PH);
+    redrawAll();
   }
   addEventListener('resize', () => { if (video.srcObject) layout(); });
 
@@ -127,7 +136,8 @@
   }
 
   function track() {
-    pctx.drawImage(video, 0, 0, PW, PH);
+    gctx.drawImage(video, 0, 0, PW, PH);
+    pctx.drawImage(gpu, 0, 0);
     const img = pctx.getImageData(0, 0, PW, PH);
     const d = img.data;
     const { hue, tol, sMin, vMin } = S;
@@ -263,14 +273,23 @@
   }
 
   // ---------- main loop ----------
-  function loop(now) {
-    requestAnimationFrame(loop);
+  // Tracking runs once per NEW camera frame (requestVideoFrameCallback), the moment it
+  // arrives, instead of on a screen timer that could wait up to a frame longer.
+  function scheduleTrack() {
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback((now) => { trackStep(now); scheduleTrack(); });
+    else requestAnimationFrame((now) => { trackStep(now); scheduleTrack(); });
+  }
+
+  function trackStep(now) {
     if (video.readyState < 2 || !W) return;
+    fpsCount++;
+    if (now - fpsT > 1000) { fps = Math.round(fpsCount * 1000 / (now - fpsT)); fpsCount = 0; fpsT = now; }
 
     const raw = track();
     if (raw) {
-      const minCut = 0.05 + (1 - S.smooth / 100) * 4;   // more smoothing = lower cutoff
-      const beta = 0.004 + (1 - S.smooth / 100) * 0.02;
+      const k = 1 - S.smooth / 100;                 // 0 = smoothest, 1 = rawest
+      const minCut = 0.3 + k * 6;                   // Hz of smoothing when the pen is slow
+      const beta = 0.01 + k * 0.05;                 // how fast smoothing lets go when it moves
       if (lost > 5) { fx.reset(); fy.reset(); }
       const sx = fx.filter(raw.x * 1000, now, minCut, beta) / 1000;
       const sy = fy.filter(raw.y * 1000, now, minCut, beta) / 1000;
@@ -282,9 +301,12 @@
       lost++;
       if (lost > 5) { current = null; pen = null; }
     }
+  }
 
+  function renderLoop(now) {
+    requestAnimationFrame(renderLoop);
     setStatus();
-    render(now);
+    if (S.fade) renderFade(now);
     drawHud(now);
   }
 
@@ -301,63 +323,73 @@
       strokes.push(current);
     }
     current.pts.push({ x: p.x, y: p.y, t: now });
+    if (!S.fade) drawSegment(current, current.pts.length - 1); // only the new bit, not everything
   }
 
   // ---------- drawing ----------
-  function strokePath(ctx, pts, w, h) {
+  // Neon goes on one canvas and the pale core on another above it, so new segments
+  // can be added one at a time without the neon covering the core at the joins.
+  function prep(ctx, lw) { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = lw; }
+
+  function linePath(ctx, pts, from, w, h) {
     ctx.beginPath();
-    ctx.moveTo(pts[0].x * w, pts[0].y * h);
-    if (pts.length === 1) { ctx.lineTo(pts[0].x * w + 0.01, pts[0].y * h); return; }
-    for (let i = 1; i < pts.length - 1; i++) {
-      const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
-      ctx.quadraticCurveTo(pts[i].x * w, pts[i].y * h, mx * w, my * h);
-    }
-    const l = pts[pts.length - 1];
-    ctx.lineTo(l.x * w, l.y * h);
+    const a = pts[Math.max(0, from - 1)];
+    ctx.moveTo(a.x * w, a.y * h);
+    if (pts.length === 1) { ctx.lineTo(a.x * w + 0.01, a.y * h); return; }
+    for (let i = Math.max(1, from); i < pts.length; i++) ctx.lineTo(pts[i].x * w, pts[i].y * h);
   }
 
-  function paintStrokes(ctx, w, h, now, fade) {
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    const scale = w / 1000;
+  function drawSegment(s, i) {
+    const lw = s.w * (W / 1000);
+    const p = s.pts, a = p[Math.max(0, i - 1)], b = p[i];
+    for (const [ctx, col, width] of [[ictx, NEON, lw], [cctx, CORE, lw * 0.38]]) {
+      prep(ctx, width); ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.moveTo(a.x * W, a.y * H); ctx.lineTo(b.x * W + (i ? 0 : 0.01), b.y * H); ctx.stroke();
+    }
+  }
+
+  // Full strokes onto (neonCtx, coreCtx); pass the same context twice for export.
+  function paintSolid(nctx, kctx, w, h) {
+    for (const s of strokes) {
+      const lw = s.w * (w / 1000);
+      prep(nctx, lw); nctx.strokeStyle = NEON; linePath(nctx, s.pts, 0, w, h); nctx.stroke();
+      prep(kctx, lw * 0.38); kctx.strokeStyle = CORE; linePath(kctx, s.pts, 0, w, h); kctx.stroke();
+    }
+  }
+
+  function paintFading(nctx, kctx, w, h, now) {
     const life = S.fadeSec * 1000;
     for (const s of strokes) {
-      const lw = s.w * scale;
-      if (!fade) {
-        strokePath(ctx, s.pts, w, h);
-        ctx.strokeStyle = NEON; ctx.lineWidth = lw; ctx.globalAlpha = 1; ctx.stroke();
-        ctx.strokeStyle = CORE; ctx.lineWidth = lw * 0.38; ctx.stroke();
-        continue;
-      }
-      // Fading: draw segment by segment so older parts get dimmer.
-      const pts = s.pts;
+      const lw = s.w * (w / 1000), pts = s.pts;
       for (let i = 0; i < pts.length; i++) {
         const a = 1 - (now - pts[i].t) / life;
         if (a <= 0) continue;
         const p0 = pts[Math.max(0, i - 1)], p1 = pts[i];
-        ctx.globalAlpha = Math.min(1, a * 1.4);
-        ctx.beginPath();
-        ctx.moveTo(p0.x * w, p0.y * h);
-        ctx.lineTo(p1.x * w + (i ? 0 : 0.01), p1.y * h);
-        ctx.strokeStyle = NEON; ctx.lineWidth = lw * (0.4 + 0.6 * a); ctx.stroke();
-        ctx.strokeStyle = CORE; ctx.lineWidth = lw * 0.38 * a; ctx.stroke();
+        for (const [ctx, col, width] of [[nctx, NEON, lw * (0.4 + 0.6 * a)], [kctx, CORE, lw * 0.38 * a]]) {
+          prep(ctx, width); ctx.strokeStyle = col; ctx.globalAlpha = Math.min(1, a * 1.4);
+          ctx.beginPath(); ctx.moveTo(p0.x * w, p0.y * h); ctx.lineTo(p1.x * w + (i ? 0 : 0.01), p1.y * h); ctx.stroke();
+        }
       }
     }
-    ctx.globalAlpha = 1;
+    nctx.globalAlpha = kctx.globalAlpha = 1;
   }
 
-  function render(now) {
-    ictx.clearRect(0, 0, W, H);
-    if (S.fade) {
-      const life = S.fadeSec * 1000;
-      strokes = strokes.filter((s) => s === current || now - s.pts[s.pts.length - 1].t < life);
-      if (current) { // drop points that are fully faded from the live stroke
-        let k = 0;
-        while (k < current.pts.length - 2 && now - current.pts[k].t > life) k++;
-        if (k) current.pts.splice(0, k);
-      }
+  function redrawAll() {
+    if (!W) return;
+    ictx.clearRect(0, 0, W, H); cctx.clearRect(0, 0, W, H);
+    if (!S.fade) paintSolid(ictx, cctx, W, H);
+  }
+
+  function renderFade(now) {
+    const life = S.fadeSec * 1000;
+    strokes = strokes.filter((s) => s === current || now - s.pts[s.pts.length - 1].t < life);
+    if (current) { // drop points that are fully faded from the live stroke
+      let k = 0;
+      while (k < current.pts.length - 2 && now - current.pts[k].t > life) k++;
+      if (k) current.pts.splice(0, k);
     }
-    paintStrokes(ictx, W, H, now, S.fade);
+    ictx.clearRect(0, 0, W, H); cctx.clearRect(0, 0, W, H);
+    paintFading(ictx, cctx, W, H, now);
   }
 
   function drawHud(now) {
@@ -395,6 +427,7 @@
     statusText.textContent = picking ? 'Click on the pen…'
       : !S.ink ? (pen ? 'Ink lifted · Space to draw' : 'Ink lifted')
       : pen ? 'Pen found · drawing' : 'Looking for the pen…';
+    if (fps) statusText.textContent += ' · ' + fps + ' fps';
   }
 
   // ---------- color picking ----------
@@ -440,7 +473,8 @@
     const now = performance.now();
     const g = S.glow / 100;
     const layer = document.createElement('canvas'); layer.width = w; layer.height = h;
-    paintStrokes(layer.getContext('2d'), w, h, now, S.fade);
+    const lctx = layer.getContext('2d');
+    if (S.fade) paintFading(lctx, lctx, w, h, now); else paintSolid(lctx, lctx, w, h);
     if (g > 0) {
       for (const blur of [26, 10, 3]) {
         ctx.filter = `blur(${blur * g * (w / 1000)}px)`;
@@ -464,9 +498,9 @@
   }
 
   function setInk(on) { S.ink = on; $('#inkBtn').classList.toggle('on', on); if (!on) current = null; }
-  function undo() { if (strokes.length) { strokes.pop(); current = null; } }
-  function clear() { strokes = []; current = null; }
-  function setFade(on) { S.fade = on; $('#fadeBtn').classList.toggle('on', on); }
+  function undo() { if (strokes.length) { strokes.pop(); current = null; redrawAll(); } }
+  function clear() { strokes = []; current = null; redrawAll(); }
+  function setFade(on) { S.fade = on; $('#fadeBtn').classList.toggle('on', on); redrawAll(); }
   function setMask(on) { S.showMask = on; $('#maskBtn').classList.toggle('on', on); maskView.classList.toggle('show', on); }
 
   function syncLabels() {

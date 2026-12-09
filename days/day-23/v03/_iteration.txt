@@ -1,0 +1,1 @@
+2026-12-09 18:54	Make drawing less laggy: track each camera frame the moment it arrives at up to 60fps, draw only the newest bit of line instead of redrawing everything, lighter glow and smoothing, and show fps in the status pill

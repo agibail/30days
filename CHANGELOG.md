@@ -3,6 +3,7 @@
 Every change to the 30 Days project, newest first. Entries are added by `./30 save`.
 
 <!-- new entries go below this line -->
+- 2026-12-09 18:54 · **Day 23** · Make drawing less laggy: track each camera frame the moment it arrives at up to 60fps, draw only the newest bit of line instead of redrawing everything, lighter glow and smoothing, and show fps in the status pill
 - 2026-12-09 18:44 · **Day 23** · Track the end of the pen instead of the whole pen: finds the pen's direction, follows the writing tip and reaches past the yellow to the nib, with Flip end (X), a tip reach slider and a dashed guide along the pen
 - 2026-12-09 18:12 · **Day 21** · Add All time: a year slider back to 1900, a whole-decade switch and a Play button that steps through the years, sampling each year's releases from MusicBrainz country by country and placing them where the artists are from
 - 2026-12-09 18:11 · **Day 23** · Make Neon Pen: draw in the air by tracking a neon yellow pen with the webcam, leaving glowing neon yellow lines, with ink on/off, undo, fade mode, color picking and PNG export
