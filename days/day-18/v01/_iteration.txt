@@ -1,0 +1,1 @@
+2026-12-09 16:58	Make No Feed: a browser extension that swaps recommended feeds (YouTube, TikTok, Instagram, X, Reddit and more) for a search box, with an on/off switch, pause and per-site toggles, plus a page to download it and search without scrolling

@@ -3,6 +3,7 @@
 Every change to the 30 Days project, newest first. Entries are added by `./30 save`.
 
 <!-- new entries go below this line -->
+- 2026-12-09 16:58 · **Day 18** · Make No Feed: a browser extension that swaps recommended feeds (YouTube, TikTok, Instagram, X, Reddit and more) for a search box, with an on/off switch, pause and per-site toggles, plus a page to download it and search without scrolling
 - 2026-12-09 16:36 · **Day 03** · Search the web too: open photos from Openverse (Flickr and more) and Wikimedia Commons join the archives, with a shoe check so only footwear shows, plus photographer and licence on each web result
 - 2026-12-03 09:25 · **Day 12** · Remove the GRAFFITI tag from the front of the graffiti box
 - 2026-12-03 09:23 · **Day 12** · Make the graffiti box neon yellow; drop the Day 12 label from the search card and set all its type in one ink color
