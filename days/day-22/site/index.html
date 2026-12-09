@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stoop Finds</title>
+<meta name="description" content="Post the best thing you found on the street and brought home. Compare finds head to head.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Archivo:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f3ede2;
+  --card: #fffdf8;
+  --ink: #1f1b17;
+  --muted: #6f665c;
+  --line: #ddd3c3;
+  --cardboard: #c99a5e;
+  --cardboard-dark: #a87a42;
+  --brick: #a2412b;
+  --green: #2f6b4a;
+  --tape: rgba(240, 226, 170, .75);
+  --shadow: 0 1px 2px rgba(40,30,20,.08), 0 8px 24px -12px rgba(40,30,20,.25);
+  --marker: "Permanent Marker", "Marker Felt", cursive;
+  --sans: "Archivo", -apple-system, system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #191817; --card: #24221f; --ink: #f1eadf; --muted: #a39a8e; --line: #3a3631;
+    --cardboard: #c99a5e; --cardboard-dark: #e0b47a; --brick: #e07a5f; --green: #6fbf8f;
+    --tape: rgba(240, 226, 170, .35);
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -12px rgba(0,0,0,.7);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #191817; --card: #24221f; --ink: #f1eadf; --muted: #a39a8e; --line: #3a3631;
+  --cardboard: #c99a5e; --cardboard-dark: #e0b47a; --brick: #e07a5f; --green: #6fbf8f;
+  --tape: rgba(240, 226, 170, .35);
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -12px rgba(0,0,0,.7);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+/* ---------- header ---------- */
+header.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; gap: 12px; height: 60px; }
+.logo { font-family: var(--marker); font-size: 22px; text-decoration: none; white-space: nowrap; }
+.logo span { color: var(--brick); }
+nav.tabs { display: flex; gap: 2px; margin-left: auto; }
+nav.tabs button { background: none; border: 0; padding: 8px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--muted); }
+nav.tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+.post-btn { background: var(--brick); color: #fff; border: 0; padding: 9px 16px; border-radius: 999px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.post-btn:hover { filter: brightness(1.08); }
+
+/* ---------- hero ---------- */
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 48px 0 32px; }
+.hero h1 { font-size: clamp(40px, 6.4vw, 78px); line-height: .95; letter-spacing: -.035em; margin: 0 0 16px; font-weight: 900; }
+.hero h1 em { font-style: normal; font-family: var(--marker); font-weight: 400; color: var(--brick); letter-spacing: 0; }
+.hero p { font-size: 18px; color: var(--muted); max-width: 46ch; margin: 0 0 24px; }
+.hero .cta { display: flex; gap: 10px; flex-wrap: wrap; }
+.ghost-btn { background: transparent; border: 1.5px solid var(--ink); padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 14px; }
+.sign { justify-self: center; position: relative; background: var(--cardboard); color: #1f1b17; width: min(360px, 100%); aspect-ratio: 4 / 3; transform: rotate(-4deg); display: grid; place-items: center; text-align: center; box-shadow: var(--shadow); border-radius: 3px;
+  background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.035) 0 2px, transparent 2px 9px); }
+.sign::before, .sign::after { content: ""; position: absolute; width: 90px; height: 26px; background: var(--tape); top: -10px; }
+.sign::before { left: 24px; transform: rotate(-8deg); }
+.sign::after { right: 24px; transform: rotate(7deg); }
+.sign b { display: block; font-family: var(--marker); font-weight: 400; font-size: clamp(64px, 11vw, 110px); line-height: 1; }
+.sign small { font-family: var(--marker); font-size: 20px; display: block; margin-top: 6px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 28px; }
+.stats div { padding: 14px 0; }
+.stats div + div { border-left: 1px solid var(--line); padding-left: 18px; }
+.stats b { display: block; font-size: 28px; font-weight: 900; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.stats span { font-size: 13px; color: var(--muted); }
+.mode-note { font-size: 13px; color: var(--muted); background: var(--card); border: 1px dashed var(--line); padding: 10px 14px; border-radius: 10px; margin-bottom: 24px; }
+
+/* ---------- toolbar ---------- */
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 1 auto; }
+.chip { border: 1px solid var(--line); background: var(--card); padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.toolbar select, .toolbar input { border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 7px 10px; font-size: 14px; }
+.toolbar input { width: 180px; }
+
+/* ---------- grid ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px; padding-bottom: 60px; }
+.card { background: var(--card); border-radius: 6px; box-shadow: var(--shadow); padding: 10px 10px 14px; position: relative; transition: transform .2s; cursor: pointer; text-align: left; border: 0; display: block; width: 100%; }
+.card:nth-child(3n) { transform: rotate(.6deg); }
+.card:nth-child(3n+1) { transform: rotate(-.5deg); }
+.card:hover { transform: rotate(0) translateY(-3px); }
+.card::before { content: ""; position: absolute; width: 70px; height: 20px; background: var(--tape); top: -8px; left: 50%; transform: translateX(-50%) rotate(-3deg); z-index: 1; }
+.card .ph { aspect-ratio: 4 / 3; background: var(--line); border-radius: 3px; overflow: hidden; position: relative; }
+.card .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tag { position: absolute; left: 8px; bottom: 8px; background: var(--cardboard); color: #1f1b17; font-family: var(--marker); font-size: 13px; padding: 2px 8px; transform: rotate(-3deg); border-radius: 2px; }
+.rank-badge { position: absolute; right: 8px; top: 8px; background: var(--ink); color: var(--paper); font-weight: 800; font-size: 12px; padding: 3px 8px; border-radius: 999px; }
+.card h3 { margin: 12px 4px 2px; font-size: 17px; line-height: 1.2; letter-spacing: -.01em; }
+.card .meta { margin: 0 4px; font-size: 13px; color: var(--muted); }
+.card .foot { display: flex; align-items: center; justify-content: space-between; margin: 10px 4px 0; font-size: 13px; }
+.value { font-weight: 700; color: var(--green); }
+.heart { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 13px; }
+.heart svg { width: 14px; height: 14px; }
+.heart.on { background: var(--brick); border-color: var(--brick); color: #fff; }
+.empty { grid-column: 1 / -1; text-align: center; padding: 60px 0; color: var(--muted); }
+
+/* ---------- face-off ---------- */
+.faceoff { padding: 24px 0 60px; text-align: center; }
+.faceoff h2, .board h2 { font-size: clamp(30px, 4.5vw, 48px); letter-spacing: -.03em; margin: 0 0 6px; font-weight: 900; }
+.faceoff > p, .board > p { color: var(--muted); margin: 0 0 28px; }
+.duel { display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px; align-items: center; max-width: 920px; margin: 0 auto; }
+.vs { font-family: var(--marker); font-size: 40px; color: var(--brick); }
+.contender { background: var(--card); border: 0; border-radius: 8px; box-shadow: var(--shadow); padding: 12px 12px 18px; text-align: left; position: relative; transition: transform .2s, box-shadow .2s; width: 100%; }
+.contender:hover { transform: translateY(-4px); box-shadow: 0 0 0 3px var(--brick), var(--shadow); }
+.contender .ph { aspect-ratio: 4 / 3; overflow: hidden; border-radius: 4px; background: var(--line); }
+.contender img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.contender h3 { margin: 12px 4px 2px; font-size: 20px; letter-spacing: -.01em; }
+.contender .meta { margin: 0 4px; color: var(--muted); font-size: 14px; }
+.contender .story { margin: 8px 4px 0; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.contender .result { position: absolute; inset: 0; display: none; place-items: center; background: color-mix(in srgb, var(--card) 80%, transparent); border-radius: 8px; font-weight: 900; font-size: 44px; letter-spacing: -.03em; }
+.contender .result small { display: block; font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.duel.revealed .contender .result { display: grid; }
+.duel.revealed .contender.picked { box-shadow: 0 0 0 4px var(--brick), var(--shadow); }
+.duel.revealed .contender { pointer-events: none; }
+.faceoff .hint { margin-top: 22px; font-size: 13px; color: var(--muted); }
+.faceoff .hint kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: 12px var(--sans); }
+.skip { margin-top: 14px; }
+
+/* ---------- leaderboard ---------- */
+.board { padding: 24px 0 60px; }
+.board .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-bottom: 20px; background: var(--card); flex-wrap: wrap; }
+.board .seg button { border: 0; background: none; padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--muted); }
+.board .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.rows li { display: grid; grid-template-columns: 44px 72px 1fr auto; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.rows li:hover { background: color-mix(in srgb, var(--card) 70%, transparent); }
+.rows .n { font-family: var(--marker); font-size: 26px; text-align: center; color: var(--muted); }
+.rows li:nth-child(1) .n { color: var(--brick); }
+.rows img { width: 72px; height: 54px; object-fit: cover; border-radius: 4px; display: block; }
+.rows b { display: block; line-height: 1.2; }
+.rows span { font-size: 13px; color: var(--muted); }
+.rows .score { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rows .score small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); }
+
+/* ---------- dialogs ---------- */
+dialog { border: 0; padding: 0; border-radius: 12px; background: var(--card); color: var(--ink); box-shadow: 0 30px 80px -20px rgba(0,0,0,.5); width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 32px); }
+dialog::backdrop { background: rgba(20,16,12,.55); }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--card); z-index: 1; }
+.dlg-head h2 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+.x { border: 0; background: none; font-size: 26px; line-height: 1; padding: 0 4px; color: var(--muted); }
+form.post { padding: 20px; display: grid; gap: 14px; }
+.drop { border: 2px dashed var(--line); border-radius: 10px; aspect-ratio: 4 / 3; display: grid; place-items: center; text-align: center; color: var(--muted); position: relative; overflow: hidden; cursor: pointer; background: var(--paper); }
+.drop.over { border-color: var(--brick); }
+.drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.drop strong { color: var(--ink); display: block; font-size: 17px; }
+label.f { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+label.f span.opt { font-weight: 400; color: var(--muted); }
+label.f input, label.f select, label.f textarea { border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 9px 11px; font-size: 15px; font-weight: 400; width: 100%; }
+label.f textarea { min-height: 84px; resize: vertical; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--muted); }
+.check input { margin-top: 3px; }
+.form-err { color: var(--brick); font-size: 14px; font-weight: 600; min-height: 1em; margin: 0; }
+.submit { background: var(--brick); color: #fff; border: 0; border-radius: 999px; padding: 12px; font-weight: 800; font-size: 16px; }
+.submit:disabled { opacity: .5; }
+.detail img { width: 100%; display: block; max-height: 60vh; object-fit: contain; background: #111; }
+.detail .body { padding: 18px 20px 22px; }
+.detail h2 { margin: 0 0 4px; font-size: 26px; letter-spacing: -.02em; line-height: 1.15; }
+.detail .meta { color: var(--muted); font-size: 14px; margin: 0; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 16px 0; }
+.facts div { background: var(--card); padding: 10px 12px; }
+.facts b { display: block; font-size: 18px; letter-spacing: -.01em; }
+.facts span { font-size: 12px; color: var(--muted); }
+.detail .story { white-space: pre-wrap; margin: 0 0 16px; }
+.detail .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; z-index: 50; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 13px; }
+[hidden] { display: none !important; }
+
+@media (max-width: 760px) {
+  header.top .wrap { height: auto; flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; row-gap: 6px; }
+  nav.tabs { order: 3; width: 100%; margin-left: 0; }
+  nav.tabs button { flex: 1; }
+  .post-btn { margin-left: auto; }
+  .hero { grid-template-columns: 1fr; gap: 28px; padding-top: 28px; }
+  .sign { width: min(260px, 80%); }
+  .stats b { font-size: 22px; }
+  .duel { grid-template-columns: 1fr; gap: 12px; }
+  .vs { font-size: 26px; line-height: 1; }
+  .contender { padding: 8px 8px 12px; }
+  .contender .ph { aspect-ratio: 16 / 9; }
+  .contender h3 { font-size: 17px; margin-top: 8px; }
+  .contender .story { display: none; }
+  .faceoff > p { margin-bottom: 16px; }
+  .toolbar input { width: 100%; }
+  .toolbar select { flex: 1; }
+  .row2 { grid-template-columns: 1fr; }
+  .rows li { grid-template-columns: 32px 60px 1fr auto; gap: 10px; }
+  .rows img { width: 60px; height: 45px; }
+  .facts b { font-size: 15px; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#" data-go="finds">STOOP <span>FINDS</span></a>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-go="finds" aria-selected="true">Finds</button>
+      <button role="tab" data-go="faceoff" aria-selected="false">Face-off</button>
+      <button role="tab" data-go="board" aria-selected="false">Leaderboard</button>
+    </nav>
+    <button class="post-btn" data-open-post>+ Post a find</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ===== FINDS ===== -->
+  <section id="view-finds">
+    <div class="hero">
+      <div>
+        <h1>One person's curb is <em>your living room.</em></h1>
+        <p>Post the best thing you found on the street and dragged home: the armchair, the lamp, the box of records. Then put it up against everyone else's.</p>
+        <div class="cta">
+          <button class="post-btn" data-open-post>+ Post your find</button>
+          <button class="ghost-btn" data-go="faceoff">Judge a face-off →</button>
+        </div>
+      </div>
+      <div class="sign" aria-hidden="true"><div><b>FREE</b><small>works great! take me</small></div></div>
+    </div>
+
+    <div class="stats">
+      <div><b id="st-finds">0</b><span>finds posted</span></div>
+      <div><b id="st-value">$0</b><span>rescued from the curb</span></div>
+      <div><b id="st-duels">0</b><span>face-offs judged</span></div>
+    </div>
+
+    <p class="mode-note" id="mode-note" hidden></p>
+
+    <div class="toolbar">
+      <div class="chips" id="chips"></div>
+      <input type="search" id="q" placeholder="Search finds" aria-label="Search finds">
+      <select id="sort" aria-label="Sort">
+        <option value="new">Newest</option>
+        <option value="hearts">Most hearted</option>
+        <option value="champ">Face-off champs</option>
+        <option value="value">Highest value</option>
+      </select>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- ===== FACE-OFF ===== -->
+  <section id="view-faceoff" class="faceoff" hidden>
+    <h2>Which is the better find?</h2>
+    <p>Two things left on the street. You can only carry one home.</p>
+    <div class="duel" id="duel">
+      <button class="contender" data-side="0"></button>
+      <div class="vs">vs</div>
+      <button class="contender" data-side="1"></button>
+    </div>
+    <button class="ghost-btn skip" id="skip">Can't decide, skip</button>
+    <div class="hint">Keyboard: <kbd>←</kbd> left, <kbd>→</kbd> right, <kbd>space</kbd> skip</div>
+  </section>
+
+  <!-- ===== LEADERBOARD ===== -->
+  <section id="view-board" class="board" hidden>
+    <h2>Hall of finds</h2>
+    <p>Face-off rankings use win rate, padded so one lucky vote can't top the chart.</p>
+    <div class="seg" id="seg">
+      <button data-board="champ" aria-pressed="true">Face-off champs</button>
+      <button data-board="hearts" aria-pressed="false">Most hearted</button>
+      <button data-board="value" aria-pressed="false">Biggest score</button>
+    </div>
+    <ol class="rows" id="rows"></ol>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Stoop Finds · Day 22 of 30 Days. Leave the curb how you found it, minus one armchair. Please don't post faces, house numbers, or other people's stuff that wasn't out for the taking.</div>
+</footer>
+
+<!-- ===== POST DIALOG ===== -->
+<dialog id="dlg-post" aria-labelledby="post-title">
+  <div class="dlg-head"><h2 id="post-title">Post a stoop find</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <form class="post" id="form-post" novalidate>
+    <label class="drop" id="drop">
+      <input type="file" id="f-photo" accept="image/*" aria-label="Photo of your find">
+      <div><strong>Add a photo</strong>Drop it here or tap to choose. Big photos are shrunk automatically.</div>
+    </label>
+    <label class="f">What is it?
+      <input id="f-title" maxlength="80" placeholder="Mid-century teak credenza" required>
+    </label>
+    <div class="row2">
+      <label class="f">Category
+        <select id="f-cat"></select>
+      </label>
+      <label class="f">Where'd you find it? <span class="opt">neighborhood, city</span>
+        <input id="f-spot" maxlength="80" placeholder="Bed-Stuy, Brooklyn">
+      </label>
+    </div>
+    <div class="row2">
+      <label class="f">How'd you get it home?
+        <select id="f-haul"></select>
+      </label>
+      <label class="f">What would it cost new? <span class="opt">rough $ guess</span>
+        <input id="f-value" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="450">
+      </label>
+    </div>
+    <label class="f">The story <span class="opt">optional</span>
+      <textarea id="f-story" maxlength="1000" placeholder="Saw it at 7am on garbage night, ran home for a dolly…"></textarea>
+    </label>
+    <label class="f">Your name or handle <span class="opt">optional, leave blank to post anonymously</span>
+      <input id="f-handle" maxlength="40" placeholder="curbqueen">
+    </label>
+    <label class="check"><input type="checkbox" id="f-ok"> It was out for the taking, and the photo doesn't show anyone's face or house number.</label>
+    <p class="form-err" id="form-err" role="alert"></p>
+    <button class="submit" id="submit">Post it</button>
+  </form>
+</dialog>
+
+<!-- ===== DETAIL DIALOG ===== -->
+<dialog id="dlg-detail" class="detail" aria-label="Find details">
+  <div class="dlg-head"><h2 style="font-size:15px;color:var(--muted);font-weight:600" id="d-kicker">Stoop find</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <img id="d-img" alt="">
+  <div class="body">
+    <h2 id="d-title"></h2>
+    <p class="meta" id="d-meta"></p>
+    <div class="facts">
+      <div><b id="d-value"></b><span>would cost new</span></div>
+      <div><b id="d-haul"></b><span>how it got home</span></div>
+      <div><b id="d-record"></b><span>face-off record</span></div>
+    </div>
+    <p class="story" id="d-story"></p>
+    <div class="actions">
+      <button class="heart" id="d-heart"></button>
+      <button class="ghost-btn" id="d-duel">Put it in a face-off</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ============================================================
+   Shared storage. Leave these blank for local mode (example finds
+   plus your own posts saved in this browser). Fill them in to make
+   posts, hearts and face-offs shared by everyone. See README.md.
+   ============================================================ */
+const SUPABASE_URL = "";
+const SUPABASE_KEY = "";
+const LIVE = !!(SUPABASE_URL && SUPABASE_KEY);
+
+const CATS = ["Furniture", "Lighting", "Decor & art", "Books & records", "Plants", "Electronics", "Kitchen", "Clothes", "Weird"];
+const HAULS = ["Carried it", "Two-person carry", "Rolled / dragged it", "Dolly or cart", "Bike", "Cab or rideshare", "Borrowed a car", "Subway (brave)"];
+
+/* ---------- example finds (illustrated) ---------- */
+function scene(obj, wall = "#9a4a35", sign = "") {
+  const ground = `
+    <rect width="400" height="300" fill="${wall}"/>
+    <g stroke="rgba(0,0,0,.18)" stroke-width="2">${Array.from({length: 9}, (_, i) => `<line x1="0" y1="${i*20+10}" x2="400" y2="${i*20+10}"/>` + Array.from({length: 9}, (_, j) => `<line x1="${j*50 + (i%2?25:0)}" y1="${i*20-10+10}" x2="${j*50 + (i%2?25:0)}" y2="${i*20+10}"/>`).join("")).join("")}</g>
+    <rect y="175" width="400" height="125" fill="#b9b4ab"/>
+    <rect y="175" width="400" height="10" fill="#8f8a82"/>
+    <g stroke="#a29d94" stroke-width="2"><line x1="0" y1="240" x2="400" y2="240"/><line x1="130" y1="185" x2="110" y2="300"/><line x1="290" y1="185" x2="310" y2="300"/></g>
+    <ellipse cx="200" cy="262" rx="120" ry="12" fill="rgba(0,0,0,.22)"/>`;
+  const tag = sign ? `<g transform="translate(${sign === "l" ? 40 : 285} 205) rotate(${sign === "l" ? -8 : 6})"><rect width="80" height="52" fill="#c99a5e" rx="2"/><text x="40" y="35" text-anchor="middle" font-family="Marker Felt, Comic Sans MS, cursive" font-size="24" font-weight="700" fill="#1f1b17">FREE</text></g>` : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">${ground}${obj}${tag}</svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+const ART = {
+  armchair: scene(`
+    <rect x="148" y="190" width="10" height="72" fill="#3b2a1d"/><rect x="242" y="190" width="10" height="72" fill="#3b2a1d"/>
+    <rect x="140" y="100" width="120" height="110" rx="26" fill="#2f6b4a"/>
+    <rect x="150" y="112" width="100" height="70" rx="18" fill="#3a8059"/>
+    <rect x="120" y="150" width="40" height="85" rx="18" fill="#285c3f"/><rect x="240" y="150" width="40" height="85" rx="18" fill="#285c3f"/>
+    <rect x="150" y="185" width="100" height="40" rx="12" fill="#3a8059"/>
+    <g fill="#245238">${[170,200,230].map(x => `<circle cx="${x}" cy="140" r="3"/>`).join("")}</g>`, "#8f3f2c", "r"),
+  lamp: scene(`
+    <ellipse cx="150" cy="258" rx="40" ry="9" fill="#2a2420"/>
+    <path d="M150 256 L150 120 Q152 50 250 70" stroke="#c9a24a" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M222 70 Q250 30 280 70 Z" fill="#e8dfc8"/><path d="M222 70 Q250 30 280 70" stroke="#c9a24a" stroke-width="4" fill="none"/>
+    <ellipse cx="251" cy="74" rx="12" ry="5" fill="#fff6c9"/>`, "#7d4a3a", "l"),
+  mirror: scene(`
+    <g transform="rotate(-6 200 160)">
+      <ellipse cx="200" cy="150" rx="70" ry="100" fill="#b98d2f"/>
+      <ellipse cx="200" cy="150" rx="62" ry="92" fill="none" stroke="#e2bd5a" stroke-width="6" stroke-dasharray="4 6"/>
+      <ellipse cx="200" cy="150" rx="52" ry="82" fill="#cfe0e6"/>
+      <path d="M170 100 L215 70 M165 130 L230 85" stroke="#fff" stroke-width="6" opacity=".7" stroke-linecap="round"/>
+      <circle cx="200" cy="52" r="10" fill="#e2bd5a"/>
+    </g>`, "#9a4a35", "r"),
+  records: scene(`
+    <rect x="135" y="110" width="22" height="70" fill="#d9473a" transform="rotate(-6 146 145)"/>
+    <rect x="160" y="100" width="22" height="80" fill="#f2c14e" transform="rotate(-2 171 140)"/>
+    <rect x="186" y="104" width="22" height="78" fill="#1f1b17"/><circle cx="197" cy="110" r="0"/>
+    <rect x="212" y="98" width="22" height="84" fill="#5a8fbf" transform="rotate(3 223 140)"/>
+    <rect x="238" y="108" width="22" height="74" fill="#e6e0d2" transform="rotate(6 249 145)"/>
+    <circle cx="170" cy="95" r="26" fill="#111"/><circle cx="170" cy="95" r="8" fill="#d9473a"/>
+    <rect x="120" y="160" width="160" height="100" rx="6" fill="#e2702c"/>
+    <g fill="#b9541b">${[0,1,2,3,4].map(i => [0,1].map(j => `<rect x="${136+i*28}" y="${176+j*38}" width="18" height="26" rx="5"/>`).join("")).join("")}</g>`, "#8b3f2f", "l"),
+  monstera: scene(`
+    <g fill="#2f7a46">
+      <ellipse cx="160" cy="110" rx="48" ry="30" transform="rotate(-30 160 110)"/>
+      <ellipse cx="245" cy="105" rx="50" ry="30" transform="rotate(25 245 105)"/>
+      <ellipse cx="205" cy="70" rx="34" ry="46"/>
+      <ellipse cx="140" cy="160" rx="40" ry="22" transform="rotate(-10 140 160)"/>
+      <ellipse cx="262" cy="158" rx="40" ry="22" transform="rotate(12 262 158)"/>
+    </g>
+    <g stroke="#9a4a35" stroke-width="5" opacity=".9"><path d="M150 92 L170 120 M232 90 L250 116 M205 40 L205 80 M196 64 L214 64"/></g>
+    <g stroke="#245d36" stroke-width="4" fill="none"><path d="M200 190 Q170 140 160 110 M200 190 Q230 140 245 105 M200 190 L205 75 M200 190 Q160 170 140 160 M200 190 Q240 170 262 158"/></g>
+    <path d="M160 185 L240 185 L228 262 L172 262 Z" fill="#c4643a"/><rect x="154" y="180" width="92" height="16" rx="3" fill="#d3754a"/>`, "#94503b", "r"),
+  tv: scene(`
+    <line x1="200" y1="95" x2="160" y2="40" stroke="#555" stroke-width="3"/><line x1="200" y1="95" x2="245" y2="45" stroke="#555" stroke-width="3"/>
+    <rect x="125" y="95" width="150" height="140" rx="14" fill="#cdbf9f"/>
+    <rect x="140" y="110" width="100" height="90" rx="18" fill="#2a3530"/>
+    <path d="M152 125 Q170 118 190 122" stroke="#9fb8ad" stroke-width="5" fill="none" opacity=".6" stroke-linecap="round"/>
+    <circle cx="257" cy="128" r="7" fill="#6b5f48"/><circle cx="257" cy="152" r="7" fill="#6b5f48"/>
+    <g fill="#6b5f48">${[0,1,2,3].map(i => `<rect x="249" y="${172+i*7}" width="16" height="3"/>`).join("")}</g>
+    <rect x="140" y="235" width="14" height="22" fill="#3b2a1d"/><rect x="246" y="235" width="14" height="22" fill="#3b2a1d"/>`, "#8a4636", "l"),
+  bentwood: scene(`
+    <g stroke="#5a3a22" stroke-width="7" fill="none" stroke-linecap="round">
+      <path d="M170 175 L160 260 M232 175 L242 260 M178 175 L182 255 M224 175 L220 255"/>
+      <ellipse cx="200" cy="220" rx="34" ry="8"/>
+      <path d="M172 172 Q166 80 200 70 Q236 80 230 172"/>
+      <path d="M182 165 Q178 110 200 100 Q222 110 218 165"/>
+    </g>
+    <ellipse cx="201" cy="172" rx="40" ry="11" fill="#c9a87a" stroke="#5a3a22" stroke-width="5"/>`, "#9d4c37", "r"),
+  dresser: scene(`
+    <rect x="115" y="100" width="170" height="150" rx="6" fill="#8a5a33"/>
+    <rect x="108" y="92" width="184" height="14" rx="4" fill="#6f4627"/>
+    <rect x="127" y="114" width="146" height="38" rx="3" fill="#9c6a3f"/>
+    <rect x="127" y="158" width="146" height="38" rx="3" fill="#9c6a3f"/>
+    <rect x="124" y="205" width="152" height="40" rx="3" fill="#a8744a" transform="translate(-3 4)"/>
+    <g fill="#d8b46a">${[133,177,225].map(y => `<circle cx="170" cy="${y}" r="5"/><circle cx="230" cy="${y}" r="5"/>`).join("")}</g>
+    <rect x="125" y="250" width="12" height="10" fill="#4a2f1a"/><rect x="263" y="250" width="12" height="10" fill="#4a2f1a"/>`, "#8f4431", "l"),
+};
+
+const DAY = 864e5, now = Date.now();
+const SEEDS = [
+  { id: "s1", title: "Green velvet armchair, zero stains", photo_url: ART.armchair, category: "Furniture", spot: "Bed-Stuy, Brooklyn", haul: "Two-person carry", value: 900, story: "It was sitting on a brownstone stoop with a note that said \"needs love.\" A stranger walking his dog helped me carry it four blocks. Still the best seat in the apartment.", handle: "velvetlover", hearts: 41, wins: 18, losses: 5, created_at: new Date(now - 2*DAY).toISOString() },
+  { id: "s2", title: "Brass arc floor lamp (it works!)", photo_url: ART.lamp, category: "Lighting", spot: "Park Slope, Brooklyn", haul: "Carried it", value: 650, story: "Plugged it in at home expecting nothing. It turned on. I screamed.", handle: "lumen_hunter", hearts: 33, wins: 15, losses: 7, created_at: new Date(now - 5*DAY).toISOString() },
+  { id: "s3", title: "Gilded oval mirror", photo_url: ART.mirror, category: "Decor & art", spot: "Astoria, Queens", haul: "Cab or rideshare", value: 400, story: "The cab driver said \"seven years bad luck if you drop it\" the whole ride.", handle: "", hearts: 27, wins: 12, losses: 9, created_at: new Date(now - 1*DAY).toISOString() },
+  { id: "s4", title: "Milk crate of 70s soul records", photo_url: ART.records, category: "Books & records", spot: "Crown Heights, Brooklyn", haul: "Carried it", value: 300, story: "Forty-two records, including two Curtis Mayfield. Some scratches, all bangers.", handle: "dj_curbside", hearts: 52, wins: 20, losses: 4, created_at: new Date(now - 9*DAY).toISOString() },
+  { id: "s5", title: "Giant monstera, slightly sad", photo_url: ART.monstera, category: "Plants", spot: "Ridgewood, Queens", haul: "Rolled / dragged it", value: 180, story: "Someone moved out and left it by the hydrant. Three months later it has seven new leaves.", handle: "plantdad", hearts: 38, wins: 11, losses: 8, created_at: new Date(now - 3*DAY).toISOString() },
+  { id: "s6", title: "Wood-panel CRT TV for retro gaming", photo_url: ART.tv, category: "Electronics", spot: "Jersey City, NJ", haul: "Dolly or cart", value: 120, story: "Heavier than it looks. Heavier than anything. Worth it for Mario Kart on the real thing.", handle: "pixelpusher", hearts: 24, wins: 9, losses: 10, created_at: new Date(now - 12*DAY).toISOString() },
+  { id: "s7", title: "Bentwood café chair", photo_url: ART.bentwood, category: "Furniture", spot: "West Village, Manhattan", haul: "Subway (brave)", value: 250, story: "Took it on the L at rush hour. Two people asked where I got it. I said \"the street\" with pride.", handle: "", hearts: 19, wins: 7, losses: 9, created_at: new Date(now - 6*DAY).toISOString() },
+  { id: "s8", title: "Solid oak dresser, drawers slide like butter", photo_url: ART.dresser, category: "Furniture", spot: "Fort Greene, Brooklyn", haul: "Borrowed a car", value: 1100, story: "Called in a favor, borrowed a Subaru, took the drawers out to make it fit. Real wood, dovetail joints.", handle: "oakandsoul", hearts: 45, wins: 16, losses: 6, created_at: new Date(now - 15*DAY).toISOString() },
+];
+
+/* ---------- local storage helpers (never required) ---------- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+};
+const myHearts = new Set(store.get("sf-hearts", []));
+let localState = store.get("sf-local", { posts: [], tally: {} }); // tally: id -> {hearts, wins, losses} deltas for local mode
+let duelsJudged = store.get("sf-duels", 0);
+
+/* ---------- Supabase ---------- */
+const H = () => ({ apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` });
+async function sb(path, opts = {}) {
+  const r = await fetch(`${SUPABASE_URL}${path}`, { ...opts, headers: { ...H(), ...(opts.headers || {}) } });
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+
+let FINDS = [];
+async function load() {
+  if (LIVE) {
+    try {
+      const rows = await sb(`/rest/v1/finds?select=id,created_at,title,photo_url,category,spot,haul,value,story,handle,hearts,wins,losses&hidden=eq.false&order=created_at.desc&limit=1000`);
+      FINDS = rows.length ? rows : SEEDS.map(s => ({ ...s }));
+      const tot = await sb(`/rest/v1/rpc/total_duels`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
+      if (typeof tot === "number") duelsJudged = tot;
+    } catch (e) {
+      console.warn(e); FINDS = SEEDS.map(s => ({ ...s }));
+      note("Couldn't reach the shared database just now, so you're seeing example finds.");
+    }
+  } else {
+    FINDS = [...localState.posts, ...SEEDS].map(f => {
+      const t = localState.tally[f.id] || {};
+      return { ...f, hearts: (f.hearts || 0) + (t.hearts || 0), wins: (f.wins || 0) + (t.wins || 0), losses: (f.losses || 0) + (t.losses || 0) };
+    });
+    note("Local mode: the eight example finds are illustrations, and anything you post is saved only in this browser. Hook up shared storage (see the day's notes) and posts, hearts and face-offs become shared by everyone.");
+  }
+  renderAll();
+}
+function note(t) { const n = $("#mode-note"); n.textContent = t; n.hidden = false; }
+function bumpLocal(id, field) {
+  const t = localState.tally[id] || (localState.tally[id] = {});
+  t[field] = (t[field] || 0) + 1; store.set("sf-local", localState);
+}
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const money = n => n ? "$" + Number(n).toLocaleString("en-US") : "—";
+const ago = iso => { const d = (Date.now() - new Date(iso)) / 1000; if (d < 3600) return Math.max(1, Math.round(d/60)) + "m ago"; if (d < 86400) return Math.round(d/3600) + "h ago"; if (d < 86400*30) return Math.round(d/86400) + "d ago"; return new Date(iso).toLocaleDateString(); };
+const safeImg = u => (typeof u === "string" && (u.startsWith("https://") || u.startsWith("data:image/"))) ? u : "";
+const winScore = f => (f.wins + 1) / (f.wins + f.losses + 2); // Laplace-smoothed win rate
+const byId = id => FINDS.find(f => f.id === id);
+function toast(t) { const n = $("#toast"); n.textContent = t; n.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => n.classList.remove("show"), 2200); }
+const HEART = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.4 2.3 4 6.4 4c2.3 0 3.9 1.3 5.6 3.3C13.7 5.3 15.3 4 17.6 4 21.7 4 23.6 8.4 22 11.7 19.5 16.4 12 21 12 21z"/></svg>`;
+function heartBtn(f, small = true) {
+  const b = el("button", "heart" + (myHearts.has(f.id) ? " on" : ""));
+  b.innerHTML = HEART; b.append(document.createTextNode(" " + f.hearts));
+  b.setAttribute("aria-label", `${myHearts.has(f.id) ? "You hearted this" : "Heart this find"}, ${f.hearts} hearts`);
+  b.onclick = e => { e.stopPropagation(); heart(f.id); };
+  return b;
+}
+
+/* ---------- views ---------- */
+function go(v) {
+  ["finds", "faceoff", "board"].forEach(k => $("#view-" + k).hidden = k !== v);
+  document.querySelectorAll("nav.tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.go === v));
+  if (v === "faceoff" && !duel.pair) nextDuel();
+  if (v === "board") renderBoard();
+  scrollTo({ top: 0 });
+  history.replaceState(null, "", v === "finds" ? location.pathname : "#" + v);
+}
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); go(g.dataset.go); }
+  if (e.target.closest("[data-open-post]")) openPost();
+  if (e.target.closest("[data-close]")) e.target.closest("dialog").close();
+});
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
+
+/* ---------- grid ---------- */
+let cat = "All";
+function renderChips() {
+  const c = $("#chips"); c.innerHTML = "";
+  ["All", ...CATS].forEach(name => {
+    const b = el("button", "chip", name); b.setAttribute("aria-pressed", name === cat);
+    b.onclick = () => { cat = name; renderChips(); renderGrid(); }; c.append(b);
+  });
+}
+function sorted(list, how) {
+  const a = [...list];
+  if (how === "hearts") a.sort((x, y) => y.hearts - x.hearts);
+  else if (how === "champ") a.sort((x, y) => winScore(y) - winScore(x) || y.wins - x.wins);
+  else if (how === "value") a.sort((x, y) => (y.value || 0) - (x.value || 0));
+  else a.sort((x, y) => new Date(y.created_at) - new Date(x.created_at));
+  return a;
+}
+function renderGrid() {
+  const q = $("#q").value.trim().toLowerCase();
+  const list = sorted(FINDS.filter(f => (cat === "All" || f.category === cat) &&
+    (!q || [f.title, f.spot, f.story, f.handle, f.category].join(" ").toLowerCase().includes(q))), $("#sort").value);
+  const champs = sorted(FINDS, "champ").slice(0, 3).map(f => f.id);
+  const g = $("#grid"); g.innerHTML = "";
+  if (!list.length) { g.append(el("div", "empty", "Nothing on this curb yet. Post the first one!")); return; }
+  for (const f of list) {
+    const c = el("div", "card"); c.tabIndex = 0; c.setAttribute("role", "button"); c.setAttribute("aria-label", f.title);
+    const ph = el("div", "ph"); const img = el("img"); img.src = safeImg(f.photo_url); img.alt = f.title; img.loading = "lazy"; ph.append(img);
+    ph.append(el("span", "tag", f.category));
+    const r = champs.indexOf(f.id); if (r >= 0 && f.wins + f.losses > 0) ph.append(el("span", "rank-badge", ["🥇 #1", "🥈 #2", "🥉 #3"][r]));
+    c.append(ph, el("h3", "", f.title), el("p", "meta", [f.spot, ago(f.created_at)].filter(Boolean).join(" · ")));
+    const foot = el("div", "foot");
+    foot.append(el("span", "value", f.value ? `~${money(f.value)} new` : f.haul || ""), heartBtn(f));
+    c.append(foot);
+    c.onclick = () => openDetail(f.id);
+    c.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(f.id); } };
+    g.append(c);
+  }
+}
+$("#q").addEventListener("input", renderGrid);
+$("#sort").addEventListener("change", renderGrid);
+function renderStats() {
+  $("#st-finds").textContent = FINDS.length.toLocaleString();
+  $("#st-value").textContent = money(FINDS.reduce((s, f) => s + (Number(f.value) || 0), 0)) || "$0";
+  const totalDuels = LIVE ? duelsJudged : Math.round(FINDS.reduce((s, f) => s + f.wins + f.losses, 0) / 2);
+  $("#st-duels").textContent = totalDuels.toLocaleString();
+}
+function renderAll() { renderStats(); renderChips(); renderGrid(); if (!$("#view-board").hidden) renderBoard(); }
+
+/* ---------- hearts ---------- */
+async function heart(id) {
+  const f = byId(id); if (!f) return;
+  if (myHearts.has(id)) { toast("You already hearted this one"); return; }
+  myHearts.add(id); store.set("sf-hearts", [...myHearts]); f.hearts++;
+  if (LIVE && !id.startsWith("s")) sb(`/rest/v1/rpc/heart`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ find: id }) }).catch(console.warn);
+  else bumpLocal(id, "hearts");
+  renderAll(); if ($("#dlg-detail").open) openDetail(id);
+}
+
+/* ---------- face-off ---------- */
+const duel = { pair: null, busy: false };
+function nextDuel(forceId) {
+  const d = $("#duel"); d.classList.remove("revealed");
+  if (FINDS.length < 2) { d.innerHTML = '<p class="empty">Need at least two finds for a face-off.</p>'; return; }
+  // favour finds with fewer judged face-offs so new posts get seen
+  const weight = f => 1 / (1 + (f.wins + f.losses) / 6);
+  const pick = (ex) => { const pool = FINDS.filter(f => f.id !== ex); let r = Math.random() * pool.reduce((s, f) => s + weight(f), 0); for (const f of pool) { r -= weight(f); if (r <= 0) return f; } return pool[pool.length - 1]; };
+  const a = forceId ? byId(forceId) : pick(null);
+  let b = pick(a.id);
+  if (duel.pair && !forceId && [a.id, b.id].sort().join() === duel.pair.map(f => f.id).sort().join()) b = pick(a.id);
+  duel.pair = Math.random() < .5 ? [a, b] : [b, a];
+  d.querySelectorAll(".contender").forEach((c, i) => fillContender(c, duel.pair[i]));
+}
+function fillContender(c, f) {
+  c.innerHTML = "";
+  const ph = el("div", "ph"); const img = el("img"); img.src = safeImg(f.photo_url); img.alt = f.title; ph.append(img);
+  c.append(ph, el("h3", "", f.title), el("p", "meta", [f.spot, f.value ? `~${money(f.value)} new` : "", f.haul].filter(Boolean).join(" · ")));
+  if (f.story) c.append(el("p", "story", f.story));
+  const res = el("div", "result"); c.append(res);
+  c.setAttribute("aria-label", `Pick ${f.title}`);
+}
+async function judge(side) {
+  if (!duel.pair || duel.busy || $("#view-faceoff").hidden) return;
+  duel.busy = true;
+  const [w, l] = side === 0 ? duel.pair : [duel.pair[1], duel.pair[0]];
+  w.wins++; l.losses++; duelsJudged++; store.set("sf-duels", duelsJudged);
+  if (LIVE && !w.id.startsWith("s") && !l.id.startsWith("s")) sb(`/rest/v1/rpc/duel`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ winner: w.id, loser: l.id }) }).catch(console.warn);
+  else { bumpLocal(w.id, "wins"); bumpLocal(l.id, "losses"); }
+  const d = $("#duel"); d.classList.add("revealed");
+  d.querySelectorAll(".contender").forEach((c, i) => {
+    const f = duel.pair[i]; c.classList.toggle("picked", i === side);
+    const pct = Math.round(100 * f.wins / Math.max(1, f.wins + f.losses));
+    c.querySelector(".result").innerHTML = ""; const box = el("div", "", pct + "%"); box.append(el("small", "", `win rate · ${f.wins}–${f.losses} record`)); c.querySelector(".result").append(box);
+  });
+  renderStats();
+  setTimeout(() => { duel.busy = false; nextDuel(); }, 1500);
+}
+document.querySelectorAll(".contender").forEach(c => c.addEventListener("click", () => judge(+c.dataset.side)));
+$("#skip").onclick = () => nextDuel();
+document.addEventListener("keydown", e => {
+  if ($("#view-faceoff").hidden || document.querySelector("dialog[open]") || e.target.matches("input, textarea, select")) return;
+  if (e.key === "ArrowLeft") judge(0); else if (e.key === "ArrowRight") judge(1);
+  else if (e.key === " ") { e.preventDefault(); if (!duel.busy) nextDuel(); }
+});
+
+/* ---------- leaderboard ---------- */
+let boardMode = "champ";
+$("#seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; boardMode = b.dataset.board; document.querySelectorAll("#seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderBoard(); });
+function renderBoard() {
+  let list = boardMode === "champ" ? sorted(FINDS.filter(f => f.wins + f.losses > 0), "champ") : sorted(FINDS, boardMode);
+  const rows = $("#rows"); rows.innerHTML = "";
+  if (!list.length) { rows.append(el("li", "empty", "No face-offs judged yet.")); return; }
+  list.slice(0, 25).forEach((f, i) => {
+    const li = el("li"); li.tabIndex = 0;
+    const img = el("img"); img.src = safeImg(f.photo_url); img.alt = "";
+    const mid = el("div"); mid.append(el("b", "", f.title), el("span", "", [f.spot, f.handle ? "@" + f.handle : "anonymous"].filter(Boolean).join(" · ")));
+    const sc = el("div", "score");
+    if (boardMode === "champ") { sc.textContent = Math.round(100 * f.wins / (f.wins + f.losses)) + "%"; sc.append(el("small", "", `${f.wins}–${f.losses}`)); }
+    else if (boardMode === "hearts") { sc.textContent = "♥ " + f.hearts; sc.append(el("small", "", "hearts")); }
+    else { sc.textContent = money(f.value); sc.append(el("small", "", "saved")); }
+    li.append(el("span", "n", i + 1), img, mid, sc);
+    li.onclick = () => openDetail(f.id); li.onkeydown = e => { if (e.key === "Enter") openDetail(f.id); };
+    rows.append(li);
+  });
+}
+
+/* ---------- detail ---------- */
+function openDetail(id) {
+  const f = byId(id); if (!f) return;
+  $("#d-img").src = safeImg(f.photo_url); $("#d-img").alt = f.title;
+  $("#d-kicker").textContent = f.category;
+  $("#d-title").textContent = f.title;
+  $("#d-meta").textContent = [f.spot, f.handle ? "found by @" + f.handle : "found anonymously", ago(f.created_at)].filter(Boolean).join(" · ");
+  $("#d-value").textContent = money(f.value);
+  $("#d-haul").textContent = f.haul || "—";
+  $("#d-record").textContent = `${f.wins}–${f.losses}`;
+  $("#d-story").textContent = f.story || "";
+  const hb = heartBtn(f); hb.id = "d-heart"; $("#d-heart").replaceWith(hb);
+  $("#d-duel").onclick = () => { $("#dlg-detail").close(); go("faceoff"); nextDuel(id); };
+  const d = $("#dlg-detail"); if (!d.open) d.showModal();
+}
+
+/* ---------- posting ---------- */
+CATS.forEach(c => $("#f-cat").append(new Option(c, c)));
+HAULS.forEach(h => $("#f-haul").append(new Option(h, h)));
+let photoBlob = null;
+function openPost() { $("#form-err").textContent = ""; $("#dlg-post").showModal(); }
+async function shrink(file, max = 1280) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+    const s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(ok => c.toBlob(ok, "image/jpeg", .82));
+  } finally { URL.revokeObjectURL(url); }
+}
+async function takePhoto(file) {
+  if (!file || !file.type.startsWith("image/")) { $("#form-err").textContent = "That doesn't look like an image."; return; }
+  try {
+    photoBlob = await shrink(file, LIVE ? 1280 : 900);
+    const drop = $("#drop"); drop.querySelector("img")?.remove();
+    const img = el("img"); img.src = URL.createObjectURL(photoBlob); img.alt = "Your photo"; drop.prepend(img);
+    $("#form-err").textContent = "";
+  } catch { $("#form-err").textContent = "Couldn't read that photo. Try a JPG or PNG."; }
+}
+$("#f-photo").addEventListener("change", e => takePhoto(e.target.files[0]));
+const drop = $("#drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, () => drop.classList.remove("over")));
+drop.addEventListener("drop", e => { e.preventDefault(); takePhoto(e.dataTransfer.files[0]); });
+const blobToDataURL = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+
+$("#form-post").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = $("#form-err"), btn = $("#submit");
+  const title = $("#f-title").value.trim();
+  if (!photoBlob) return err.textContent = "Add a photo of your find.";
+  if (title.length < 2) return err.textContent = "Say what it is.";
+  if (!$("#f-ok").checked) return err.textContent = "Tick the box to confirm it was free for the taking.";
+  const v = parseInt($("#f-value").value, 10);
+  const row = {
+    title, category: $("#f-cat").value, spot: $("#f-spot").value.trim() || null, haul: $("#f-haul").value,
+    value: Number.isFinite(v) && v >= 0 ? Math.min(v, 100000) : null,
+    story: $("#f-story").value.trim() || null, handle: $("#f-handle").value.trim().replace(/^@/, "") || null,
+  };
+  btn.disabled = true; btn.textContent = "Posting…"; err.textContent = "";
+  try {
+    let saved;
+    if (LIVE) {
+      const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      await sb(`/storage/v1/object/finds/${name}`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: photoBlob });
+      row.photo_url = `${SUPABASE_URL}/storage/v1/object/public/finds/${name}`;
+      [saved] = await sb(`/rest/v1/finds`, { method: "POST", headers: { "Content-Type": "application/json", Prefer: "return=representation" }, body: JSON.stringify(row) });
+    } else {
+      saved = { ...row, id: "l" + Date.now().toString(36), photo_url: await blobToDataURL(photoBlob), hearts: 0, wins: 0, losses: 0, created_at: new Date().toISOString() };
+      localState.posts.unshift(saved);
+      if (!store.set("sf-local", localState)) { localState.posts.shift(); throw new Error("Your browser's storage is full. Remove an older post or connect shared storage."); }
+    }
+    FINDS.unshift(saved);
+    $("#form-post").reset(); photoBlob = null; $("#drop img")?.remove();
+    $("#dlg-post").close();
+    cat = "All"; $("#sort").value = "new"; $("#q").value = ""; go("finds"); renderAll();
+    toast("Posted! Your find is on the curb.");
+    setTimeout(() => openDetail(saved.id), 300);
+  } catch (ex) {
+    console.warn(ex); err.textContent = ex.message.startsWith("Your browser") ? ex.message : "Couldn't post that. Check your connection and try again.";
+  } finally { btn.disabled = false; btn.textContent = "Post it"; }
+});
+
+/* ---------- start ---------- */
+load().then(() => { const h = location.hash.slice(1); if (h === "faceoff" || h === "board") go(h); });
+</script>
+</body>
+</html>

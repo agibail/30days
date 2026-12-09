@@ -2,6 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     { "name": "gallery", "runtimeExecutable": "./30", "runtimeArgs": ["serve"], "port": 8030 },
-    { "name": "gallery-8039", "runtimeExecutable": "./30", "runtimeArgs": ["serve", "8039"], "port": 8039 }
+    { "name": "gallery-8039", "runtimeExecutable": "./30", "runtimeArgs": ["serve", "8039"], "port": 8039 },
+    { "name": "gallery-8042", "runtimeExecutable": "./30", "runtimeArgs": ["serve", "8042"], "port": 8042 }
   ]
 }

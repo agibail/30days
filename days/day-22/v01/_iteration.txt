@@ -1,0 +1,1 @@
+2026-12-09 17:08	Make Stoop Finds: post the best thing you found on the street and brought home, with photo, spot, how you got it home and what it'd cost new; heart favorites, judge head-to-head face-offs, and climb the leaderboard. Runs in local mode until shared storage is connected
