@@ -665,7 +665,9 @@
   }
 
   function itemHTML(it) {
-    const where = it.placeName ? (it.via === 'artist' ? `artist from ${it.placeName}` : it.via === 'release' ? `released in ${it.placeName}` : it.placeName) : 'place unknown';
+    let pn = it.placeName;
+    if (it.via === 'artist' && it.city && geo.get(geoKey(it)) === null) pn = [it.state, C.get(it.cc).name].filter(Boolean).join(', ');
+    const where = pn ? (it.via === 'artist' ? `artist from ${pn}` : it.via === 'release' ? `released in ${pn}` : pn) : 'place unknown';
     const srcName = it.src === 'mb' ? 'MusicBrainz' : 'U.S. copyright ' + esc(it.reg);
     return `<a class="item" href="${esc(it.url)}" target="_blank" rel="noopener">
       <span class="art ${it.src}">${it.cover ? `<img loading="lazy" alt="" src="${esc(it.cover)}" onerror="this.remove()">` : ''}</span>

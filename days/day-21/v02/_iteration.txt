@@ -1,0 +1,1 @@
+2026-12-09 18:12	Add All time: a year slider back to 1900, a whole-decade switch and a Play button that steps through the years, sampling each year's releases from MusicBrainz country by country and placing them where the artists are from

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Day 21 · Music Atlas</title>
+  <meta name="description" content="A globe of music released around the world right now, from MusicBrainz and the U.S. Copyright Office, with a magnifying-glass cursor.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #06070b;
+      --ink: #e9e6df;
+      --dim: #8d8a84;
+      --faint: #4a4944;
+      --line: rgba(233, 230, 223, .12);
+      --panel: rgba(12, 13, 19, .78);
+      --mb: #ffb04a;
+      --cr: #5fe3cf;
+      --serif: "Instrument Serif", Georgia, serif;
+      --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+    body { font: 12px/1.45 var(--mono); -webkit-font-smoothing: antialiased; }
+    button, input { font: inherit; color: inherit; }
+    a { color: inherit; }
+
+    #globe { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+    #globe.lens { cursor: none; }
+    #globe.dragging { cursor: grabbing; }
+
+    header { position: fixed; top: 20px; left: 24px; pointer-events: none; max-width: 420px; }
+    header .day { color: var(--dim); letter-spacing: .14em; text-transform: uppercase; font-size: 10px; }
+    h1 { font: 400 clamp(40px, 5vw, 64px)/.95 var(--serif); margin: 4px 0 8px; letter-spacing: -.01em; }
+    h1 em { color: var(--mb); }
+    header p { margin: 0; color: var(--dim); max-width: 34ch; }
+
+    .controls { position: fixed; left: 24px; bottom: 20px; display: flex; flex-direction: column; gap: 10px; max-width: 460px; }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .label { color: var(--faint); text-transform: uppercase; letter-spacing: .12em; font-size: 10px; width: 54px; }
+    .chip { border: 1px solid var(--line); background: var(--panel); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            padding: 5px 10px; border-radius: 999px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; }
+    .chip:hover { border-color: rgba(233,230,223,.3); }
+    .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .chip .dot { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+    .chip[data-src="mb"] .dot { background: var(--mb); color: var(--mb); }
+    .chip[data-src="cr"] .dot { background: var(--cr); color: var(--cr); }
+    .chip[data-src][aria-pressed="false"] { opacity: .45; }
+    .chip[data-src][aria-pressed="true"] { background: var(--panel); color: var(--ink); border-color: rgba(233,230,223,.35); }
+    .chip .n { color: var(--dim); }
+    input[type=range] { accent-color: var(--ink); width: 110px; }
+    #status { color: var(--dim); min-height: 1.4em; }
+    .linkish { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; cursor: pointer; }
+    #timeline[hidden] { display: none; }
+    #year { width: 190px; }
+    #era { font: italic 400 clamp(56px, 7vw, 104px)/1 var(--serif); color: var(--mb); margin-top: 10px; letter-spacing: -.02em; text-shadow: 0 0 30px rgba(255,176,74,.25); }
+    #status, .hint, .label { text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 2px var(--bg); }
+    #status b { color: var(--ink); font-weight: 500; }
+    .hint { color: var(--faint); }
+
+    aside { position: fixed; top: 16px; right: 16px; bottom: 16px; width: 340px; display: flex; flex-direction: column;
+            background: var(--panel); border: 1px solid var(--line); border-radius: 14px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); overflow: hidden; }
+    aside .head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+    aside .kicker { color: var(--dim); text-transform: uppercase; letter-spacing: .12em; font-size: 10px; display: flex; justify-content: space-between; gap: 8px; }
+    aside h2 { font: 400 28px/1.05 var(--serif); margin: 4px 0 2px; overflow-wrap: anywhere; }
+    aside .sub { color: var(--dim); }
+    aside .sub button { background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; color: var(--ink); }
+    #list { overflow-y: auto; flex: 1; padding: 4px 0 10px; overscroll-behavior: contain; }
+    .item { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 8px 16px; text-decoration: none; border-bottom: 1px solid rgba(233,230,223,.05); }
+    .item:hover { background: rgba(233,230,223,.05); }
+    .art { width: 44px; height: 44px; border-radius: 4px; background: #15161d; position: relative; overflow: hidden; }
+    .art::after { content: ""; position: absolute; inset: 15px; border-radius: 50%; border: 1px solid currentColor; opacity: .5; }
+    .art.mb { color: var(--mb); } .art.cr { color: var(--cr); }
+    .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+    .t { font: 400 17px/1.15 var(--serif); overflow-wrap: anywhere; }
+    .m { color: var(--dim); font-size: 11px; overflow-wrap: anywhere; }
+    .m .src { text-transform: uppercase; letter-spacing: .08em; font-size: 9.5px; }
+    .m .src.mb { color: var(--mb); } .m .src.cr { color: var(--cr); }
+    .bars { padding: 6px 16px; }
+    .bar { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 5px 0; cursor: pointer; background: none; border: 0; width: 100%; text-align: left; }
+    .bar:hover .name { text-decoration: underline; }
+    .bar .track { grid-column: 1 / -1; height: 3px; background: rgba(233,230,223,.07); border-radius: 2px; display: flex; overflow: hidden; }
+    .bar .track i { display: block; height: 100%; }
+    .bar .n { color: var(--dim); }
+    .empty { padding: 18px 16px; color: var(--dim); }
+    .more { margin: 10px 16px; }
+
+    @media (max-width: 820px) {
+      header { top: 12px; left: 16px; }
+      header p { display: none; }
+      h1 { font-size: 38px; }
+      #era { font-size: 44px; margin-top: 0; position: fixed; top: 14px; right: 16px; }
+      #year { width: 120px; }
+      aside { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 38vh; border-radius: 12px; }
+      .controls { left: 16px; right: 16px; bottom: calc(38vh + 16px); gap: 6px; }
+      .controls .hint, .controls .lensrow { display: none; }
+      .label { display: none; }
+      aside h2 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="globe" aria-label="Globe of recent music releases. Drag to turn, scroll to zoom, hover to magnify."></canvas>
+
+  <header>
+    <div class="day">Day 21 · 30 Days</div>
+    <h1>Music <em>Atlas</em></h1>
+    <p>Music released around the world, from the MusicBrainz database and new U.S. copyright registrations.</p>
+    <div id="era" aria-live="polite"></div>
+  </header>
+
+  <div class="controls">
+    <div class="row">
+      <span class="label">When</span>
+      <button class="chip" data-window="7" aria-pressed="false">7 days</button>
+      <button class="chip" data-window="30" aria-pressed="true">30 days</button>
+      <button class="chip" data-window="90" aria-pressed="false">90 days</button>
+      <button class="chip" data-window="all" aria-pressed="false">All time</button>
+    </div>
+    <div class="row" id="timeline" hidden>
+      <span class="label">Year</span>
+      <button class="chip" id="play" aria-pressed="false">▶ Play</button>
+      <input type="range" id="year" min="1900" max="2026" step="1" value="1975" aria-label="Year">
+      <button class="chip" id="span" aria-pressed="false">Whole decade</button>
+    </div>
+    <div class="row">
+      <span class="label">From</span>
+      <button class="chip" data-src="mb" aria-pressed="true" title="Releases logged in MusicBrainz, the open music encyclopedia"><span class="dot"></span>MusicBrainz releases <span class="n" id="n-mb">0</span></button>
+      <button class="chip" data-src="cr" aria-pressed="true" title="Music and sound-recording registrations at the U.S. Copyright Office"><span class="dot"></span>U.S. copyright <span class="n" id="n-cr">0</span></button>
+    </div>
+    <div class="row lensrow">
+      <span class="label">Lens</span>
+      <button class="chip" id="lens-toggle" aria-pressed="true">On</button>
+      <input type="range" id="lens-power" min="2" max="12" step="0.5" value="4" aria-label="Lens magnification">
+      <span id="lens-x">4×</span>
+    </div>
+    <div id="status">Loading the world…</div>
+    <div class="hint"><span style="color:var(--dim)">● city known · ○ country only</span> · Drag to turn · scroll to zoom · hover to magnify · click a country to list it · L toggles the lens</div>
+  </div>
+
+  <aside>
+    <div class="head">
+      <div class="kicker"><span id="p-kicker">Newest everywhere</span><span id="p-count"></span></div>
+      <h2 id="p-title">The whole world</h2>
+      <div class="sub" id="p-sub"></div>
+    </div>
+    <div id="list"></div>
+  </aside>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="countries.js"></script>
+  <script src="copyright.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
