@@ -1,0 +1,1 @@
+2026-12-09 18:11	Make Neon Pen: draw in the air by tracking a neon yellow pen with the webcam, leaving glowing neon yellow lines, with ink on/off, undo, fade mode, color picking and PNG export

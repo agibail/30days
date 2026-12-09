@@ -1,0 +1,478 @@
+/* Neon Pen — track a neon yellow pen with the webcam and draw with it.
+   Everything runs locally: color thresholding (HSV) on a small copy of each
+   frame, keep the biggest connected blob, take its tip, smooth it, draw. */
+
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const stage = $('#stage'), video = $('#video'), ink = $('#ink'), hud = $('#hud');
+  const ictx = ink.getContext('2d'), hctx = hud.getContext('2d');
+  const maskView = $('#maskView'), mctx = maskView.getContext('2d');
+  const statusEl = $('#status'), statusText = statusEl.querySelector('span');
+
+  // Small processing canvas: tracking runs at this resolution.
+  const PW = 256;
+  let PH = 144;
+  const proc = document.createElement('canvas');
+  const pctx = proc.getContext('2d', { willReadFrequently: true });
+  let mask, labels, stack;
+
+  // ---------- settings ----------
+  const DEFAULT_COLOR = { hue: 68, sMin: 0.42 };
+  const S = {
+    hue: DEFAULT_COLOR.hue,   // degrees, neon yellow / chartreuse
+    sMin: DEFAULT_COLOR.sMin,
+    tol: 18,                   // hue tolerance in degrees
+    vMin: 0.42,
+    smooth: 55,
+    width: 9,                  // px at 1000px stage width
+    glow: 100,
+    fadeSec: 4,
+    fade: false,
+    ink: true,
+    mode: 'tip',
+    mirror: true,
+    bg: 'dim',
+    showMask: false,
+  };
+  const NEON = '#dfff00';
+  const CORE = '#f8ffc8';
+
+  // ---------- state ----------
+  let strokes = [];      // [{w, pts:[{x,y,t}]}], coords normalized 0..1
+  let current = null;
+  let lost = 99;
+  let pen = null;        // smoothed {x,y} normalized, or null
+  let picking = false;
+  let W = 0, H = 0, dpr = 1;
+
+  // ---------- One Euro filter (smooth when slow, responsive when fast) ----------
+  class LowPass { constructor() { this.y = null; } f(x, a) { this.y = this.y == null ? x : a * x + (1 - a) * this.y; return this.y; } }
+  class OneEuro {
+    constructor() { this.x = new LowPass(); this.dx = new LowPass(); this.t = null; }
+    reset() { this.x = new LowPass(); this.dx = new LowPass(); this.t = null; }
+    alpha(cut, dt) { const tau = 1 / (2 * Math.PI * cut); return 1 / (1 + tau / dt); }
+    filter(v, t, minCut, beta) {
+      const dt = this.t == null ? 1 / 60 : Math.max(1e-3, (t - this.t) / 1000);
+      const prev = this.x.y;
+      this.t = t;
+      const d = prev == null ? 0 : (v - prev) / dt;
+      const ed = this.dx.f(d, this.alpha(1, dt));
+      const cut = minCut + beta * Math.abs(ed);
+      return this.x.f(v, this.alpha(cut, dt));
+    }
+  }
+  const fx = new OneEuro(), fy = new OneEuro();
+
+  // ---------- camera ----------
+  async function start() {
+    const err = $('#err');
+    err.textContent = '';
+    if (!navigator.mediaDevices?.getUserMedia) {
+      err.textContent = 'This browser cannot open the camera. Try Chrome or Safari over https.';
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        audio: false,
+      });
+      video.srcObject = stream;
+      await video.play();
+      $('#intro').classList.add('hide');
+      layout();
+      requestAnimationFrame(loop);
+    } catch (e) {
+      err.textContent = e.name === 'NotAllowedError'
+        ? 'Camera permission was blocked. Allow it in the address bar and try again.'
+        : 'Could not start the camera: ' + (e.message || e.name);
+    }
+  }
+
+  function layout() {
+    const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+    const ar = vw / vh;
+    let w = innerWidth, h = innerWidth / ar;
+    if (h > innerHeight) { h = innerHeight; w = h * ar; }
+    stage.style.width = w + 'px';
+    stage.style.height = h + 'px';
+    dpr = Math.min(2, devicePixelRatio || 1);
+    W = Math.round(w * dpr); H = Math.round(h * dpr);
+    for (const c of [ink, hud]) { c.width = W; c.height = H; }
+    PH = Math.round(PW / ar);
+    proc.width = PW; proc.height = PH;
+    maskView.width = PW; maskView.height = PH;
+    mask = new Uint8Array(PW * PH);
+    labels = new Int32Array(PW * PH);
+    stack = new Int32Array(PW * PH);
+  }
+  addEventListener('resize', () => { if (video.srcObject) layout(); });
+
+  // ---------- tracking ----------
+  function hsv(r, g, b) {
+    const max = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    const min = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    const d = max - min;
+    let h = 0;
+    if (d) {
+      if (max === r) h = ((g - b) / d) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60; if (h < 0) h += 360;
+    }
+    return [h, max ? d / max : 0, max / 255];
+  }
+
+  function track() {
+    pctx.drawImage(video, 0, 0, PW, PH);
+    const img = pctx.getImageData(0, 0, PW, PH);
+    const d = img.data;
+    const { hue, tol, sMin, vMin } = S;
+    const vMin255 = vMin * 255;
+    const n = PW * PH;
+
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const r = d[p], g = d[p + 1], b = d[p + 2];
+      const max = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      if (max < vMin255) { mask[i] = 0; continue; }
+      const min = r < g ? (r < b ? r : b) : (g < b ? g : b);
+      const dd = max - min;
+      if (!dd || dd / max < sMin) { mask[i] = 0; continue; }
+      let h;
+      if (max === r) h = ((g - b) / dd) % 6;
+      else if (max === g) h = (b - r) / dd + 2;
+      else h = (r - g) / dd + 4;
+      h *= 60; if (h < 0) h += 360;
+      let dh = Math.abs(h - hue); if (dh > 180) dh = 360 - dh;
+      mask[i] = dh <= tol ? 1 : 0;
+    }
+
+    // Connected components (4-neighbour flood fill), keep the biggest.
+    labels.fill(0);
+    let label = 0, best = 0, bestCount = 0, bestMinY = 0, bestMaxY = 0, bestSX = 0, bestSY = 0;
+    for (let i = 0; i < n; i++) {
+      if (!mask[i] || labels[i]) continue;
+      label++;
+      let sp = 0, count = 0, minY = PH, maxY = 0, sx = 0, sy = 0;
+      stack[sp++] = i; labels[i] = label;
+      while (sp) {
+        const j = stack[--sp];
+        const x = j % PW, y = (j / PW) | 0;
+        count++; sx += x; sy += y;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (x > 0 && mask[j - 1] && !labels[j - 1]) { labels[j - 1] = label; stack[sp++] = j - 1; }
+        if (x < PW - 1 && mask[j + 1] && !labels[j + 1]) { labels[j + 1] = label; stack[sp++] = j + 1; }
+        if (y > 0 && mask[j - PW] && !labels[j - PW]) { labels[j - PW] = label; stack[sp++] = j - PW; }
+        if (y < PH - 1 && mask[j + PW] && !labels[j + PW]) { labels[j + PW] = label; stack[sp++] = j + PW; }
+      }
+      if (count > bestCount) { bestCount = count; best = label; bestMinY = minY; bestMaxY = maxY; bestSX = sx; bestSY = sy; }
+    }
+
+    if (S.showMask) drawMask(img, best);
+
+    const minPixels = Math.max(12, n * 0.0006);
+    if (!best || bestCount < minPixels) return null;
+
+    let px, py;
+    if (S.mode === 'center') {
+      px = bestSX / bestCount; py = bestSY / bestCount;
+    } else {
+      // Average x over the 3 outermost rows of the blob for a steady tip.
+      const top = S.mode === 'tip';
+      const y0 = top ? bestMinY : bestMaxY;
+      let sx = 0, c = 0;
+      for (let k = 0; k < 3; k++) {
+        const y = top ? y0 + k : y0 - k;
+        if (y < 0 || y >= PH) continue;
+        const row = y * PW;
+        for (let x = 0; x < PW; x++) if (labels[row + x] === best) { sx += x; c++; }
+      }
+      px = c ? sx / c : bestSX / bestCount;
+      py = y0 + (top ? 0.5 : -0.5);
+    }
+    let nx = (px + 0.5) / PW, ny = (py + 0.5) / PH;
+    if (S.mirror) nx = 1 - nx;
+    return { x: nx, y: ny };
+  }
+
+  function drawMask(img, best) {
+    const d = img.data;
+    const out = mctx.createImageData(PW, PH);
+    const o = out.data;
+    for (let i = 0, p = 0; i < PW * PH; i++, p += 4) {
+      const gray = (d[p] + d[p + 1] + d[p + 2]) / 3 * 0.25;
+      if (labels[i] && labels[i] === best) { o[p] = 223; o[p + 1] = 255; o[p + 2] = 0; }
+      else if (mask[i]) { o[p] = o[p + 1] = o[p + 2] = 140; }
+      else { o[p] = o[p + 1] = o[p + 2] = gray; }
+      o[p + 3] = 255;
+    }
+    mctx.putImageData(out, 0, 0);
+    maskView.style.transform = S.mirror ? 'scaleX(-1)' : '';
+  }
+
+  // ---------- main loop ----------
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (video.readyState < 2 || !W) return;
+
+    const raw = track();
+    if (raw) {
+      const minCut = 0.05 + (1 - S.smooth / 100) * 4;   // more smoothing = lower cutoff
+      const beta = 0.004 + (1 - S.smooth / 100) * 0.02;
+      if (lost > 5) { fx.reset(); fy.reset(); }
+      const sx = fx.filter(raw.x * 1000, now, minCut, beta) / 1000;
+      const sy = fy.filter(raw.y * 1000, now, minCut, beta) / 1000;
+      pen = { x: sx, y: sy };
+      lost = 0;
+      addPoint(pen, now);
+    } else {
+      lost++;
+      if (lost > 5) { current = null; pen = null; }
+    }
+
+    setStatus();
+    render(now);
+    drawHud(now);
+  }
+
+  function addPoint(p, now) {
+    if (!S.ink) { current = null; return; }
+    if (current) {
+      const last = current.pts[current.pts.length - 1];
+      const dist = Math.hypot(p.x - last.x, p.y - last.y);
+      if (dist > 0.18) current = null;                  // big jump = probably a glitch
+      else if (dist < 0.0015) { last.t = now; return; } // ignore jitter while still
+    }
+    if (!current) {
+      current = { w: S.width, pts: [] };
+      strokes.push(current);
+    }
+    current.pts.push({ x: p.x, y: p.y, t: now });
+  }
+
+  // ---------- drawing ----------
+  function strokePath(ctx, pts, w, h) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x * w, pts[0].y * h);
+    if (pts.length === 1) { ctx.lineTo(pts[0].x * w + 0.01, pts[0].y * h); return; }
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
+      ctx.quadraticCurveTo(pts[i].x * w, pts[i].y * h, mx * w, my * h);
+    }
+    const l = pts[pts.length - 1];
+    ctx.lineTo(l.x * w, l.y * h);
+  }
+
+  function paintStrokes(ctx, w, h, now, fade) {
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const scale = w / 1000;
+    const life = S.fadeSec * 1000;
+    for (const s of strokes) {
+      const lw = s.w * scale;
+      if (!fade) {
+        strokePath(ctx, s.pts, w, h);
+        ctx.strokeStyle = NEON; ctx.lineWidth = lw; ctx.globalAlpha = 1; ctx.stroke();
+        ctx.strokeStyle = CORE; ctx.lineWidth = lw * 0.38; ctx.stroke();
+        continue;
+      }
+      // Fading: draw segment by segment so older parts get dimmer.
+      const pts = s.pts;
+      for (let i = 0; i < pts.length; i++) {
+        const a = 1 - (now - pts[i].t) / life;
+        if (a <= 0) continue;
+        const p0 = pts[Math.max(0, i - 1)], p1 = pts[i];
+        ctx.globalAlpha = Math.min(1, a * 1.4);
+        ctx.beginPath();
+        ctx.moveTo(p0.x * w, p0.y * h);
+        ctx.lineTo(p1.x * w + (i ? 0 : 0.01), p1.y * h);
+        ctx.strokeStyle = NEON; ctx.lineWidth = lw * (0.4 + 0.6 * a); ctx.stroke();
+        ctx.strokeStyle = CORE; ctx.lineWidth = lw * 0.38 * a; ctx.stroke();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function render(now) {
+    ictx.clearRect(0, 0, W, H);
+    if (S.fade) {
+      const life = S.fadeSec * 1000;
+      strokes = strokes.filter((s) => s === current || now - s.pts[s.pts.length - 1].t < life);
+      if (current) { // drop points that are fully faded from the live stroke
+        let k = 0;
+        while (k < current.pts.length - 2 && now - current.pts[k].t > life) k++;
+        if (k) current.pts.splice(0, k);
+      }
+    }
+    paintStrokes(ictx, W, H, now, S.fade);
+  }
+
+  function drawHud(now) {
+    hctx.clearRect(0, 0, W, H);
+    if (!pen) return;
+    const x = pen.x * W, y = pen.y * H;
+    const r = (10 + S.width * 0.6) * dpr;
+    hctx.lineWidth = 2 * dpr;
+    if (S.ink) {
+      hctx.strokeStyle = 'rgba(223,255,0,.9)';
+      hctx.setLineDash([]);
+    } else {
+      hctx.strokeStyle = 'rgba(255,255,255,.75)';
+      hctx.setLineDash([4 * dpr, 4 * dpr]);
+      hctx.lineDashOffset = -now / 40;
+    }
+    hctx.beginPath(); hctx.arc(x, y, r, 0, Math.PI * 2); hctx.stroke();
+    hctx.setLineDash([]);
+    if (!S.ink) {
+      hctx.fillStyle = 'rgba(255,255,255,.8)';
+      hctx.beginPath(); hctx.arc(x, y, 2.5 * dpr, 0, Math.PI * 2); hctx.fill();
+    }
+  }
+
+  function setStatus() {
+    statusEl.classList.toggle('found', !!pen && S.ink);
+    statusEl.classList.toggle('inkoff', !S.ink);
+    statusText.textContent = picking ? 'Click on the pen…'
+      : !S.ink ? (pen ? 'Ink lifted · Space to draw' : 'Ink lifted')
+      : pen ? 'Pen found · drawing' : 'Looking for the pen…';
+  }
+
+  // ---------- color picking ----------
+  stage.addEventListener('click', (e) => {
+    if (!picking) return;
+    const rect = stage.getBoundingClientRect();
+    let nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    if (S.mirror) nx = 1 - nx;
+    const cx = Math.round(nx * PW), cy = Math.round(ny * PH);
+    const d = pctx.getImageData(Math.max(0, cx - 2), Math.max(0, cy - 2), 5, 5).data;
+    let r = 0, g = 0, b = 0, c = 0;
+    for (let p = 0; p < d.length; p += 4) { r += d[p]; g += d[p + 1]; b += d[p + 2]; c++; }
+    const [h, s, v] = hsv(r / c, g / c, b / c);
+    picking = false;
+    stage.style.cursor = '';
+    if (s < 0.15) { toast('That spot has no color. Try the yellow part.'); return; }
+    S.hue = Math.round(h);
+    S.sMin = Math.max(0.2, Math.min(0.6, s * 0.55));
+    S.vMin = Math.max(0.15, Math.min(0.8, v * 0.5));
+    $('#vmin').value = Math.round(S.vMin * 100);
+    syncLabels();
+    toast('Color locked');
+  });
+
+  // ---------- export ----------
+  function save() {
+    const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+    const scale = Math.max(1, 1920 / vw);
+    const w = Math.round(vw * scale), h = Math.round(vh * scale);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+    if (S.bg !== 'black') {
+      ctx.save();
+      if (S.mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+      if (S.bg === 'dim') ctx.filter = 'saturate(.55) brightness(.75)';
+      ctx.globalAlpha = S.bg === 'dim' ? 0.55 : 1;
+      ctx.drawImage(video, 0, 0, w, h);
+      ctx.restore();
+    }
+    // Glow layers, then crisp lines on top.
+    const now = performance.now();
+    const g = S.glow / 100;
+    const layer = document.createElement('canvas'); layer.width = w; layer.height = h;
+    paintStrokes(layer.getContext('2d'), w, h, now, S.fade);
+    if (g > 0) {
+      for (const blur of [26, 10, 3]) {
+        ctx.filter = `blur(${blur * g * (w / 1000)}px)`;
+        ctx.drawImage(layer, 0, 0);
+      }
+      ctx.filter = 'none';
+    }
+    ctx.drawImage(layer, 0, 0);
+    const a = document.createElement('a');
+    a.download = 'neon-pen-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.png';
+    a.href = c.toDataURL('image/png');
+    a.click();
+    toast('Saved PNG');
+  }
+
+  // ---------- UI ----------
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1400);
+  }
+
+  function setInk(on) { S.ink = on; $('#inkBtn').classList.toggle('on', on); if (!on) current = null; }
+  function undo() { if (strokes.length) { strokes.pop(); current = null; } }
+  function clear() { strokes = []; current = null; }
+  function setFade(on) { S.fade = on; $('#fadeBtn').classList.toggle('on', on); }
+  function setMask(on) { S.showMask = on; $('#maskBtn').classList.toggle('on', on); maskView.classList.toggle('show', on); }
+
+  function syncLabels() {
+    $('#tolV').textContent = '±' + S.tol + '°';
+    $('#vminV').textContent = Math.round(S.vMin * 100) + '%';
+    $('#smoothV').textContent = S.smooth + '%';
+    $('#widthV').textContent = S.width + 'px';
+    $('#glowV').textContent = S.glow + '%';
+    $('#fadeV').textContent = S.fadeSec + 's';
+    const col = `hsl(${S.hue} 100% 50%)`;
+    $('#swatch').style.background = col;
+    $('#swatch').style.boxShadow = `0 0 10px ${col}`;
+    $('#swatchText').textContent = `Tracking hue ${S.hue}°`;
+    document.documentElement.style.setProperty('--glow', S.glow / 100);
+  }
+
+  const bindRange = (id, key, f = (v) => v) => {
+    const el = $('#' + id);
+    el.addEventListener('input', () => { S[key] = f(+el.value); syncLabels(); });
+  };
+  bindRange('tol', 'tol');
+  bindRange('vmin', 'vMin', (v) => v / 100);
+  bindRange('smooth', 'smooth');
+  bindRange('width', 'width');
+  bindRange('glow', 'glow');
+  bindRange('fade', 'fadeSec');
+
+  const bindSeg = (id, fn) => {
+    const el = $('#' + id);
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      el.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      fn(b.dataset.v);
+    });
+  };
+  bindSeg('pointMode', (v) => { S.mode = v; current = null; fx.reset(); fy.reset(); });
+  bindSeg('bgMode', (v) => { S.bg = v; stage.dataset.bg = v; });
+  bindSeg('mirrorMode', (v) => { S.mirror = v === '1'; stage.classList.toggle('mirror', S.mirror); current = null; fx.reset(); fy.reset(); });
+
+  $('#startBtn').addEventListener('click', start);
+  $('#inkBtn').addEventListener('click', () => setInk(!S.ink));
+  $('#undoBtn').addEventListener('click', undo);
+  $('#clearBtn').addEventListener('click', clear);
+  $('#fadeBtn').addEventListener('click', () => setFade(!S.fade));
+  $('#maskBtn').addEventListener('click', () => setMask(!S.showMask));
+  $('#saveBtn').addEventListener('click', save);
+  $('#setBtn').addEventListener('click', () => { $('#panel').classList.toggle('open'); $('#setBtn').classList.toggle('on'); });
+  $('#pickBtn').addEventListener('click', () => { picking = true; stage.style.cursor = 'copy'; setMask(true); });
+  $('#resetColor').addEventListener('click', () => {
+    Object.assign(S, DEFAULT_COLOR, { vMin: 0.42, tol: 18 });
+    $('#vmin').value = 42; $('#tol').value = 18;
+    syncLabels(); toast('Back to neon yellow');
+  });
+
+  addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === ' ') { e.preventDefault(); setInk(!S.ink); }
+    else if (k === 'z') undo();
+    else if (k === 'c') clear();
+    else if (k === 'f') setFade(!S.fade);
+    else if (k === 'm') setMask(!S.showMask);
+    else if (k === 's') save();
+    else if (k === 'escape') { picking = false; stage.style.cursor = ''; $('#panel').classList.remove('open'); $('#setBtn').classList.remove('on'); }
+  });
+
+  syncLabels();
+  setStatus();
+})();

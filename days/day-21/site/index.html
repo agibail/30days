@@ -52,6 +52,10 @@
     .chip .n { color: var(--dim); }
     input[type=range] { accent-color: var(--ink); width: 110px; }
     #status { color: var(--dim); min-height: 1.4em; }
+    .linkish { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; cursor: pointer; }
+    #timeline[hidden] { display: none; }
+    #year { width: 190px; }
+    #era { font: italic 400 clamp(56px, 7vw, 104px)/1 var(--serif); color: var(--mb); margin-top: 10px; letter-spacing: -.02em; text-shadow: 0 0 30px rgba(255,176,74,.25); }
     #status, .hint, .label { text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 2px var(--bg); }
     #status b { color: var(--ink); font-weight: 500; }
     .hint { color: var(--faint); }
@@ -87,6 +91,8 @@
       header { top: 12px; left: 16px; }
       header p { display: none; }
       h1 { font-size: 38px; }
+      #era { font-size: 44px; margin-top: 0; position: fixed; top: 14px; right: 16px; }
+      #year { width: 120px; }
       aside { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 38vh; border-radius: 12px; }
       .controls { left: 16px; right: 16px; bottom: calc(38vh + 16px); gap: 6px; }
       .controls .hint, .controls .lensrow { display: none; }
@@ -102,6 +108,7 @@
     <div class="day">Day 21 · 30 Days</div>
     <h1>Music <em>Atlas</em></h1>
     <p>Music released around the world, from the MusicBrainz database and new U.S. copyright registrations.</p>
+    <div id="era" aria-live="polite"></div>
   </header>
 
   <div class="controls">
@@ -110,6 +117,13 @@
       <button class="chip" data-window="7" aria-pressed="false">7 days</button>
       <button class="chip" data-window="30" aria-pressed="true">30 days</button>
       <button class="chip" data-window="90" aria-pressed="false">90 days</button>
+      <button class="chip" data-window="all" aria-pressed="false">All time</button>
+    </div>
+    <div class="row" id="timeline" hidden>
+      <span class="label">Year</span>
+      <button class="chip" id="play" aria-pressed="false">▶ Play</button>
+      <input type="range" id="year" min="1900" max="2026" step="1" value="1975" aria-label="Year">
+      <button class="chip" id="span" aria-pressed="false">Whole decade</button>
     </div>
     <div class="row">
       <span class="label">From</span>

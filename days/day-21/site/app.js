@@ -21,6 +21,9 @@
     lensOn: true, k: 4, R: 140,
     mouse: null, touchLens: false, dragging: false,
     windowDays: 30,
+    mode: 'recent',      // 'recent' | 'year' | 'decade'
+    year: 1975,
+    playing: false,
     show: { mb: true, cr: true },
     selected: null,      // country cca2 chosen by click
     lastInteract: 0,
@@ -67,6 +70,8 @@
   const daysAgo = (n) => isoDay(new Date(Date.now() - n * 864e5));
   const prettyDate = (s) => {
     if (!s) return '';
+    if (s.length === 4) return s;
+    if (s.length === 7) { const d = new Date(s + '-15T12:00:00'); return isNaN(d) ? s : d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); }
     const d = new Date(s + (s.length === 10 ? 'T12:00:00' : ''));
     if (isNaN(d)) return s;
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: s.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric' });
@@ -261,11 +266,83 @@
     if (gen === mbGen) setStatus(statusLine());
   }
 
+  // ---------- all time: sample MusicBrainz year by year ----------
+  // A year can hold tens of thousands of releases, but MusicBrainz search only
+  // hands out the first few hundred of any query. So each year is sampled
+  // country by country: one worldwide page, then a page per country in turn.
+  const periods = new Map();      // "y1975" / "d1970" -> {count, done:Set of query keys}
+  const SAMPLE_ORDER = ['', 'JP', 'BR', 'GB', 'DE', 'FR', 'NG', 'IN', 'MX', 'RU', 'IT', 'JM', 'AR', 'KR', 'SE', 'NL', 'ZA', 'TR',
+    'CU', 'GH', 'EG', 'ES', 'CA', 'AU', 'PL', 'GR', 'IR', 'ID', 'PH', 'CO', 'FI', 'NO', 'DK', 'BE', 'PT', 'HU', 'CZ', 'RS', 'KE',
+    'SN', 'CL', 'PE', 'VE', 'TW', 'HK', 'CN', 'TH', 'VN', 'NZ', 'IE', 'AT', 'CH', 'RO', 'BG', 'UA', 'IL', 'LB', 'PK', 'DZ', 'MA',
+    'CD', 'ML', 'ET', 'TZ', 'US'];
+  // Historic codes MusicBrainz still uses -> today's country
+  const OLD_CC = { SU: 'RU', DD: 'DE', YU: 'RS', CS: 'CZ' };
+  const queryCountry = (cc, y) => y < 1992 ? ({ RU: 'SU', RS: 'YU', CZ: 'CS' }[cc] || cc) : cc;
+  const decadeOf = (y) => Math.floor(y / 10) * 10;
+  const periodKey = () => S.mode === 'decade' ? 'd' + decadeOf(S.year) : 'y' + S.year;
+  function periodLabel() {
+    if (S.mode === 'recent') return `the last ${S.windowDays} days`;
+    return S.mode === 'decade' ? `the ${decadeOf(S.year)}s` : String(S.year);
+  }
+  const BAD_CC = new Set(['XW', 'XE', 'XU', 'XG']);
+
+  function fromSearch(r) {
+    const ev = (r['release-events'] || [])[0];
+    let cc = r.country || ev?.area?.['iso-3166-1-codes']?.[0] || null;
+    if (OLD_CC[cc]) cc = OLD_CC[cc];
+    if (BAD_CC.has(cc) || !C.has(cc)) cc = null;
+    const credit = (r['artist-credit'] || []).map((a) => a.name + (a.joinphrase || '')).join('');
+    const rg = r['release-group'] || {};
+    return {
+      id: 'mb:' + r.id, src: 'mb', title: r.title, who: credit, date: r.date,
+      kind: [rg['primary-type'], ...(rg['secondary-types'] || []), (r.media || [])[0]?.format].filter(Boolean).join(' · '),
+      artistId: (r['artist-credit'] || [])[0]?.artist?.id,
+      cc, placeName: cc ? C.get(cc).name : null, via: cc ? 'release' : null,
+      url: 'https://musicbrainz.org/release/' + r.id,
+      cover: 'https://coverartarchive.org/release/' + r.id + '/front-250',
+    };
+  }
+
+  async function loadPeriod(pages, opts = {}) {
+    const gen = ++mbGen;
+    const key = periodKey(), label = periodLabel();
+    const dq = S.mode === 'decade' ? `date:[${decadeOf(S.year)} TO ${decadeOf(S.year) + 9}]` : `date:${S.year}`;
+    const P = periods.get(key) || { count: null, done: new Set() };
+    periods.set(key, P);
+    mbState.loading = true;
+    const todo = SAMPLE_ORDER.filter((c) => !P.done.has(c)).slice(0, pages);
+    let fails = 0;
+    for (let i = 0; i < todo.length; i++) {
+      if (gen !== mbGen) return;
+      const cc = todo[i];
+      setStatus(`Sampling <b>${esc(label)}</b> · ${cc ? esc(C.get(cc).name) : 'worldwide'} (${i + 1} of ${todo.length})…`);
+      try {
+        const q = dq + (cc ? ` AND country:${queryCountry(cc, S.year)}` : '');
+        const j = await mb(`release?fmt=json&limit=100&query=${encodeURIComponent(q)}`);
+        if (gen !== mbGen) return;
+        if (!cc) P.count = j.count;
+        P.done.add(cc); fails = 0;
+        for (const r of j.releases || []) {
+          if (!r.date) continue;
+          const it = fromSearch(r);
+          if (add(it)) applyArtist(it);
+        }
+        refresh();
+      } catch (e) {
+        if (++fails >= 3) { if (gen === mbGen) setStatus('MusicBrainz is busy right now. Give it a minute, then press load more.'); break; }
+      }
+    }
+    if (gen !== mbGen) return;
+    if (!opts.skipArtists) await resolveArtists(gen);
+    mbState.loading = false;
+    if (gen === mbGen) setStatus(statusLine());
+  }
+
   async function resolveArtists(gen) {
-    // newest releases first, so the freshest music lands first
+    // releases in the period on screen first, newest first
     const todo = [];
     const seen = new Set();
-    for (const it of items.filter((i) => i.src === 'mb' && i.artistId && !artistInfo.has(i.artistId)).sort((a, b) => b.date.localeCompare(a.date))) {
+    for (const it of items.filter((i) => i.src === 'mb' && i.artistId && !artistInfo.has(i.artistId) && inWindow(i)).sort((a, b) => b.date.localeCompare(a.date))) {
       if (it.artistId === VARIOUS) { artistInfo.set(VARIOUS, null); continue; }
       if (!seen.has(it.artistId)) { seen.add(it.artistId); todo.push(it.artistId); }
     }
@@ -298,7 +375,16 @@
   function statusLine() {
     const mbs = items.filter((i) => i.src === 'mb' && inWindow(i));
     const placed = mbs.filter((i) => i.ll).length;
-    let s = `<b>${fmt(mbs.length)}</b> releases in the last ${S.windowDays} days · <b>${fmt(placed)}</b> placed by where the artist is from`;
+    let s;
+    if (S.mode === 'recent') {
+      s = `<b>${fmt(mbs.length)}</b> releases in the last ${S.windowDays} days · <b>${fmt(placed)}</b> placed by where the artist is from`;
+    } else {
+      const P = periods.get(periodKey());
+      s = `<b>${fmt(mbs.length)}</b> releases from ${esc(periodLabel())}` +
+        (P && P.count ? `, sampled country by country from the ${fmt(P.count)} MusicBrainz knows` : '') +
+        ` · <b>${fmt(placed)}</b> placed`;
+      if (P && P.done.size < SAMPLE_ORDER.length) s += ` · <button class="linkish" id="more">sample 6 more countries</button>`;
+    }
     if (mbs.length - placed) s += ` · ${fmt(mbs.length - placed)} with no known place`;
     const cr = window.COPYRIGHT_FETCHED ? ` · copyright snapshot ${prettyDate(window.COPYRIGHT_FETCHED)}` : '';
     return s + cr;
@@ -307,8 +393,10 @@
   function setStatus(html) { statusEl.innerHTML = html; }
 
   function inWindow(it) {
-    const from = daysAgo(S.windowDays);
-    return it.date && it.date >= from.slice(0, it.date.length);
+    if (!it.date) return false;
+    if (S.mode === 'recent') { const from = daysAgo(S.windowDays); return it.date >= from.slice(0, it.date.length); }
+    const y = +it.date.slice(0, 4);
+    return S.mode === 'decade' ? decadeOf(y) === decadeOf(S.year) : y === S.year;
   }
   const visible = (it) => S.show[it.src] && inWindow(it);
 
@@ -543,7 +631,7 @@
       kicker = 'Country'; title = c.name; count = rows.length;
       sub = `<button id="fly">Show it on the globe</button> · <button id="clear">Back to the whole world</button>`;
     } else {
-      rows = list; kicker = 'Newest everywhere'; title = 'The whole world'; count = rows.length; showBars = true;
+      rows = list; kicker = S.mode === 'recent' ? 'Newest everywhere' : 'Released in ' + periodLabel(); title = 'The whole world'; count = rows.length; showBars = true;
       sub = `${fmt(new Set(rows.map((r) => r.cc).filter(Boolean)).size)} countries · hover the globe to look closer`;
     }
     rows = rows.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || a.id.localeCompare(b.id));
@@ -558,7 +646,7 @@
 
     let html = '';
     if (showBars) html += barsHTML(rows);
-    if (!rows.length) html += `<div class="empty">${g ? 'Nothing logged right here. Zoom out the lens or drift toward a city.' : 'Nothing yet for this window.'}</div>`;
+    if (!rows.length) html += `<div class="empty">${g ? 'Nothing logged right here. Zoom out the lens or drift toward a city.' : (mbState.loading ? 'Loading…' : 'Nothing yet for this window.')}</div>`;
     for (const it of rows.slice(0, 60)) html += itemHTML(it);
     if (rows.length > 60) html += `<div class="empty">+ ${fmt(rows.length - 60)} more. Zoom in to narrow it down.</div>`;
     listEl.innerHTML = html;
@@ -577,7 +665,7 @@
   }
 
   function itemHTML(it) {
-    const where = it.placeName ? (it.via === 'artist' ? `artist from ${it.placeName}` : it.placeName) : 'place unknown';
+    const where = it.placeName ? (it.via === 'artist' ? `artist from ${it.placeName}` : it.via === 'release' ? `released in ${it.placeName}` : it.placeName) : 'place unknown';
     const srcName = it.src === 'mb' ? 'MusicBrainz' : 'U.S. copyright ' + esc(it.reg);
     return `<a class="item" href="${esc(it.url)}" target="_blank" rel="noopener">
       <span class="art ${it.src}">${it.cover ? `<img loading="lazy" alt="" src="${esc(it.cover)}" onerror="this.remove()">` : ''}</span>
@@ -719,14 +807,66 @@
     const on = b.getAttribute('aria-pressed') !== 'true';
     b.setAttribute('aria-pressed', on); S.show[b.dataset.src] = on; panelKey = ''; refresh();
   }));
+  const eraEl = $('#era'), yearEl = $('#year'), spanEl = $('#span'), playEl = $('#play'), timelineEl = $('#timeline');
+  function showEra() {
+    eraEl.textContent = S.mode === 'recent' ? '' : S.mode === 'decade' ? decadeOf(S.year) + 's' : S.year;
+    timelineEl.hidden = S.mode === 'recent';
+    yearEl.value = S.year;
+    spanEl.setAttribute('aria-pressed', S.mode === 'decade');
+  }
+  function periodChanged(pages) {
+    panelKey = ''; showEra(); refresh();
+    const P = periods.get(periodKey());
+    if (!P || !P.done.size) loadPeriod(pages);
+    else { mbGen++; setStatus(statusLine()); resolveArtists(mbGen).then(() => setStatus(statusLine())); }
+  }
   document.querySelectorAll('[data-window]').forEach((b) => b.addEventListener('click', () => {
-    const days = +b.dataset.window; if (days === S.windowDays) return;
+    stopPlay();
     document.querySelectorAll('[data-window]').forEach((x) => x.setAttribute('aria-pressed', x === b));
-    S.windowDays = days; panelKey = '';
+    if (b.dataset.window === 'all') {
+      if (S.mode !== 'recent') return;
+      S.mode = S.lastHistMode || 'year';
+      periodChanged(6);
+      return;
+    }
+    const days = +b.dataset.window;
+    if (S.mode !== 'recent') S.lastHistMode = S.mode;
+    const wasRecent = S.mode === 'recent';
+    if (wasRecent && days === S.windowDays) return;
+    S.mode = 'recent'; S.windowDays = days; panelKey = ''; showEra();
     if (days > mbState.days) loadFresh(days);
-    else setStatus(statusLine());
+    else { const g = ++mbGen; resolveArtists(g).then(() => { if (g === mbGen) setStatus(statusLine()); }); setStatus(statusLine()); }
     refresh();
   }));
+  let yearTimer = 0;
+  yearEl.addEventListener('input', () => {
+    stopPlay();
+    S.year = +yearEl.value; showEra(); panelKey = ''; refresh();
+    clearTimeout(yearTimer); yearTimer = setTimeout(() => periodChanged(5), 350);
+  });
+  spanEl.addEventListener('click', () => {
+    stopPlay();
+    S.mode = S.mode === 'decade' ? 'year' : 'decade';
+    periodChanged(S.mode === 'decade' ? 8 : 5);
+  });
+  function stopPlay() { if (!S.playing) return; S.playing = false; playEl.textContent = '▶ Play'; playEl.setAttribute('aria-pressed', false); }
+  playEl.addEventListener('click', async () => {
+    if (S.playing) { stopPlay(); periodChanged(5); return; }
+    S.playing = true; playEl.textContent = '❚❚ Pause'; playEl.setAttribute('aria-pressed', true);
+    const step = S.mode === 'decade' ? 10 : 1;
+    if (S.year + step > 2026) S.year = S.mode === 'decade' ? 1900 : 1950;
+    while (S.playing) {
+      const t0 = Date.now();
+      panelKey = ''; showEra(); refresh();
+      const P = periods.get(periodKey());
+      if (!P || !P.done.size) await loadPeriod(2, { skipArtists: true });
+      await sleep(Math.max(0, 1800 - (Date.now() - t0)));
+      if (!S.playing) break;
+      if (S.year + step > 2026) { stopPlay(); periodChanged(5); break; }
+      S.year += step;
+    }
+  });
+  $('#status').addEventListener('click', (e) => { if (e.target.id === 'more') { e.target.remove(); loadPeriod(6); } });
 
   addEventListener('resize', resize);
 

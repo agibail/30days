@@ -3,6 +3,7 @@
   "configurations": [
     { "name": "gallery", "runtimeExecutable": "./30", "runtimeArgs": ["serve"], "port": 8030 },
     { "name": "gallery-8039", "runtimeExecutable": "./30", "runtimeArgs": ["serve", "8039"], "port": 8039 },
-    { "name": "gallery-8042", "runtimeExecutable": "./30", "runtimeArgs": ["serve", "8042"], "port": 8042 }
+    { "name": "gallery-8042", "runtimeExecutable": "./30", "runtimeArgs": ["serve", "8042"], "port": 8042 },
+    { "name": "day21-preview", "runtimeExecutable": "/bin/sh", "runtimeArgs": ["-c", "cd /private/tmp/claude-501/-Users-abigailvelazco--claude-spares-spare-WsfIw5/35f22b28-dac1-4d3f-9b8d-81aa9f12e8cc/scratchpad/preview && exec /usr/bin/python3 -m http.server 8047"], "port": 8047, "autoPort": false }
   ]
 }
