@@ -1,0 +1,1 @@
+2026-12-09 17:19	Make Music Atlas: a globe of music released worldwide in the last 7, 30 or 90 days, from MusicBrainz (placed where each artist is from) and new U.S. copyright registrations, with scroll-to-zoom, drag-to-turn and a magnifying-glass cursor that shows cities and release titles, plus a side panel listing everything under the lens

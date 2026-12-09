@@ -52,6 +52,7 @@
     .chip .n { color: var(--dim); }
     input[type=range] { accent-color: var(--ink); width: 110px; }
     #status { color: var(--dim); min-height: 1.4em; }
+    #status, .hint, .label { text-shadow: 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 2px var(--bg); }
     #status b { color: var(--ink); font-weight: 500; }
     .hint { color: var(--faint); }
 
@@ -122,7 +123,7 @@
       <span id="lens-x">4×</span>
     </div>
     <div id="status">Loading the world…</div>
-    <div class="hint">Drag to turn · scroll to zoom · hover to magnify · click a country to dig deeper · L toggles the lens</div>
+    <div class="hint"><span style="color:var(--dim)">● city known · ○ country only</span> · Drag to turn · scroll to zoom · hover to magnify · click a country to list it · L toggles the lens</div>
   </div>
 
   <aside>

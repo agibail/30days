@@ -3,6 +3,7 @@
 Every change to the 30 Days project, newest first. Entries are added by `./30 save`.
 
 <!-- new entries go below this line -->
+- 2026-12-09 17:19 · **Day 21** · Make Music Atlas: a globe of music released worldwide in the last 7, 30 or 90 days, from MusicBrainz (placed where each artist is from) and new U.S. copyright registrations, with scroll-to-zoom, drag-to-turn and a magnifying-glass cursor that shows cities and release titles, plus a side panel listing everything under the lens
 - 2026-12-09 17:08 · **Day 22** · Make Stoop Finds: post the best thing you found on the street and brought home, with photo, spot, how you got it home and what it'd cost new; heart favorites, judge head-to-head face-offs, and climb the leaderboard. Runs in local mode until shared storage is connected
 - 2026-12-09 17:02 · **Day 20** · Make Rent: a budget planner for staying an artist. Enter expenses, see what you need to earn and the hourly rate, check frugal ideas (many NYC programs) to cut costs, and build a mix of art jobs to cover it
 - 2026-12-09 16:59 · **Day 19** · Make Art Right Now: home-screen widgets of contemporary art as it surfaces, with the newest installations, murals and street art from Wikimedia Commons, fresh posts from Are.na channels, exhibition views and openings, a last-24-hours counter, tap-to-open details with credit and licence, and a full-screen single-widget mode
