@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Day 19 · Art Right Now</title>
+  <meta name="theme-color" content="#ece7df">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --wall-1: #efe9e0; --wall-2: #e2ddd5; --wall-3: #d9d3ea;
+      --ink: #1b1a18; --ink-2: #5f5b55; --ink-3: #8f8a82;
+      --card: #ffffffcc; --card-solid: #fff; --line: #0000001a;
+      --chip: #ffffffe6; --chip-ink: #1b1a18;
+      --accent: #e5452f;
+      --shadow: 0 1px 2px #0000000f, 0 8px 28px #0000001c;
+      --r: 24px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --wall-1: #17161a; --wall-2: #1f1d22; --wall-3: #241f30;
+        --ink: #f3f0ea; --ink-2: #b5b0a8; --ink-3: #7f7a73;
+        --card: #2a282dcc; --card-solid: #2a282d; --line: #ffffff1f;
+        --chip: #000000a6; --chip-ink: #fff;
+        --shadow: 0 1px 2px #0000004d, 0 10px 30px #00000066;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink);
+      font: 15px/1.4 Inter, -apple-system, system-ui, sans-serif;
+      background:
+        radial-gradient(1200px 700px at 85% -10%, var(--wall-3), transparent 60%),
+        radial-gradient(900px 600px at -10% 110%, var(--wall-2), transparent 60%),
+        var(--wall-1);
+      background-attachment: fixed;
+    }
+    button { font: inherit; color: inherit; }
+
+    /* ---------- header ---------- */
+    header.top {
+      max-width: 760px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) 20px 8px;
+      display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+    }
+    .kicker { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 4px; }
+    h1 { font: 400 clamp(40px, 9vw, 64px)/0.95 "Instrument Serif", Georgia, serif; margin: 0; letter-spacing: -0.01em; }
+    h1 em { color: var(--accent); }
+    .refresh {
+      border: 1px solid var(--line); background: var(--card); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px; padding: 9px 14px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .refresh:hover { background: var(--card-solid); }
+    .lede { max-width: 760px; margin: 0 auto; padding: 6px 20px 18px; color: var(--ink-2); font-size: 14px; }
+
+    /* ---------- widget grid (home-screen style) ---------- */
+    .grid {
+      --cell: calc((min(760px, 100vw) - 40px - 3 * 16px) / 4);
+      max-width: 760px; margin: 0 auto; padding: 0 20px 24px;
+      display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: var(--cell); gap: 16px;
+      grid-auto-flow: dense;
+    }
+    @media (max-width: 600px) {
+      .grid { --cell: calc((100vw - 32px - 14px) / 2); grid-template-columns: repeat(2, 1fr); gap: 14px; padding: 0 16px 24px; }
+      header.top, .lede { padding-left: 16px; padding-right: 16px; }
+    }
+    .w {
+      position: relative; overflow: hidden; border-radius: var(--r);
+      background: var(--card-solid); box-shadow: var(--shadow);
+      cursor: pointer; isolation: isolate; text-align: left; border: 0; padding: 0;
+      transition: transform .25s cubic-bezier(.2,.8,.2,1);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .w:active { transform: scale(.975); }
+    .w:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .w.large  { grid-column: span 2; grid-row: span 2; }
+    .w.medium { grid-column: span 2; grid-row: span 1; }
+    .w.small  { grid-column: span 1; grid-row: span 1; }
+    @media (max-width: 600px) { .w.large { grid-column: span 2; grid-row: span 2; } }
+
+    /* image layers that crossfade */
+    .w .layer { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s ease; }
+    .w .layer.on { opacity: 1; }
+    .w .layer img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.04); transition: transform 12s linear; }
+    .w .layer.on img { transform: scale(1); }
+    .w .shade { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background: linear-gradient(to top, #000000c2 0%, #00000052 34%, transparent 58%), linear-gradient(to bottom, #00000040, transparent 30%); }
+    .w .chip {
+      position: absolute; z-index: 2; top: 12px; left: 12px;
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--chip); color: var(--chip-ink); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      padding: 5px 9px 5px 8px; border-radius: 999px;
+    }
+    .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: pulse 2.2s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 #e5452f99; } 70% { box-shadow: 0 0 0 7px #e5452f00; } 100% { box-shadow: 0 0 0 0 #e5452f00; } }
+    .w .cap { position: absolute; z-index: 2; left: 14px; right: 14px; bottom: 12px; color: #fff; }
+    .w .cap .t { font: 400 22px/1.05 "Instrument Serif", Georgia, serif; margin: 0 0 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }
+    .w.large .cap .t { font-size: 30px; }
+    .w.small .cap .t { font-size: 17px; -webkit-line-clamp: 2; }
+    .w .cap .m { font-size: 12px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .w.small .cap .m { font-size: 11px; }
+    .w .bars { position: absolute; z-index: 2; top: 8px; right: 12px; left: auto; display: flex; gap: 3px; }
+    .w .bars i { width: 14px; height: 3px; border-radius: 2px; background: #ffffff59; overflow: hidden; display: block; }
+    .w .bars i.done { background: #ffffffd9; }
+    .w .bars i.now::after { content: ""; display: block; height: 100%; width: 0; background: #fff; animation: fill var(--dur, 10s) linear forwards; }
+    .w.paused .bars i.now::after { animation-play-state: paused; }
+    @keyframes fill { to { width: 100%; } }
+    .w.small .bars { display: none; }
+
+    /* text widgets */
+    .w.text { background: var(--card); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); padding: 14px 14px 12px; display: flex; flex-direction: column; }
+    .w.text .chip { position: static; align-self: flex-start; background: transparent; padding: 0; color: var(--accent); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .today .big { font: 400 54px/0.9 "Instrument Serif", Georgia, serif; margin-top: auto; letter-spacing: -0.02em; }
+    .today .small-t { font-size: 12px; color: var(--ink-2); margin-top: 4px; }
+    .openings ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 7px; overflow: hidden; }
+    .openings li { font-size: 12px; line-height: 1.25; color: var(--ink-2); }
+    .openings li b { display: block; color: var(--ink); font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .openings li b, .openings li { min-width: 0; }
+    body.solo .openings { padding: 32px; }
+    body.solo .openings ul { gap: 14px; }
+    body.solo .openings li { font-size: 15px; }
+    body.solo .openings li b { font: 400 28px/1.1 "Instrument Serif", Georgia, serif; white-space: normal; }
+
+    /* states */
+    .w .msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--ink-3); font-size: 13px; z-index: 0; }
+    .w.loading::before {
+      content: ""; position: absolute; inset: 0; z-index: 0;
+      background: linear-gradient(100deg, transparent 30%, #ffffff2e 50%, transparent 70%) var(--wall-2);
+      background-size: 250% 100%; animation: shimmer 1.4s infinite linear;
+    }
+    @keyframes shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+    .label { grid-column: 1 / -1; font-size: 12px; color: var(--ink-3); text-align: center; margin-top: -8px; }
+
+    footer { max-width: 760px; margin: 0 auto; padding: 8px 20px 40px; color: var(--ink-3); font-size: 12px; }
+    footer a { color: inherit; }
+    footer .pins { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+    footer .pins a { text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; color: var(--ink-2); font-weight: 500; background: var(--card); }
+    footer .pins a:hover { color: var(--ink); }
+
+    /* ---------- solo (single widget fills the screen) ---------- */
+    body.solo { overflow: hidden; }
+    body.solo header.top, body.solo .lede, body.solo footer { display: none; }
+    body.solo .grid { max-width: none; height: 100vh; height: 100dvh; padding: 0; display: block; }
+    body.solo .w { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+    body.solo .w:active { transform: none; }
+    body.solo .w .cap { left: 28px; right: 28px; bottom: 28px; }
+    body.solo .w .cap .t { font-size: clamp(32px, 5vw, 60px); }
+    body.solo .w .cap .m { font-size: 14px; }
+    body.solo .w .chip { top: 22px; left: 22px; font-size: 12px; }
+    body.solo .w .bars { top: 16px; right: 22px; }
+    body.solo .w .layer img { object-fit: contain; background: #0b0b0c; }
+    body.solo .w .layer .bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(40px) brightness(.55); }
+    .w .layer .bg { display: none; }
+    body.solo .w .layer .bg { display: block; }
+    body.solo .w .layer img { position: relative; background: transparent; }
+
+    /* ---------- detail sheet ---------- */
+    dialog {
+      border: 0; padding: 0; border-radius: 26px; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
+      background: var(--card-solid); color: var(--ink); box-shadow: 0 30px 80px #00000059; overflow: hidden;
+    }
+    dialog::backdrop { background: #0000008c; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+    dialog[open] { animation: rise .32s cubic-bezier(.2,.8,.2,1); }
+    @keyframes rise { from { transform: translateY(24px) scale(.98); opacity: 0; } }
+    .sheet { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); }
+    .sheet .pic { position: relative; background: #0b0b0c; flex: 0 1 auto; min-height: 200px; display: grid; place-items: center; }
+    .sheet .pic img { max-width: 100%; max-height: 58dvh; display: block; object-fit: contain; }
+    .sheet .x, .sheet .nav {
+      position: absolute; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 0; cursor: pointer;
+      background: #000000a6; color: #fff; font-size: 18px; line-height: 36px; text-align: center; backdrop-filter: blur(8px);
+    }
+    .sheet .x { top: 12px; right: 12px; }
+    .sheet .nav { top: 50%; transform: translateY(-50%); }
+    .sheet .nav.prev { left: 10px; } .sheet .nav.next { right: 10px; }
+    .sheet .body { padding: 18px 20px 20px; overflow: auto; }
+    .sheet .src { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+    .sheet h2 { font: 400 32px/1.05 "Instrument Serif", Georgia, serif; margin: 6px 0 8px; text-wrap: balance; overflow-wrap: anywhere; }
+    .sheet .meta { color: var(--ink-2); font-size: 13.5px; display: grid; gap: 3px; }
+    .sheet .desc { margin: 12px 0 0; font-size: 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+    .sheet .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .sheet .acts a { text-decoration: none; font-size: 13px; font-weight: 600; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); }
+    .sheet .acts a.primary { background: var(--ink); color: var(--card-solid); border-color: transparent; }
+    .sheet .list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 12px; }
+    .sheet .list li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; }
+    .sheet .list .th { width: 64px; height: 64px; border-radius: 12px; background: var(--wall-2) center/cover; }
+    .sheet .list b { display: block; font-weight: 600; }
+    .sheet .list span { font-size: 13px; color: var(--ink-2); }
+    .sheet .list a { color: inherit; text-decoration: none; }
+    .sheet .list a:hover b { text-decoration: underline; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .w .layer, .w .layer img { transition: none; }
+      .chip .dot { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <p class="kicker" id="today">Today</p>
+      <h1>Art <em>right</em> now</h1>
+    </div>
+    <button class="refresh" id="refresh" type="button">↻ Refresh</button>
+  </header>
+  <p class="lede">Widgets of contemporary art as it surfaces: new walls and installations photographed this week, shows on view, and what people are pinning to Are.na today. Tap any widget to look closer.</p>
+
+  <main class="grid" id="grid"></main>
+
+  <footer>
+    <div>Open one widget on its own, full screen (good for a spare tab or screen):</div>
+    <div class="pins" id="pins"></div>
+    Live from <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">Wikimedia Commons</a> (newest uploads, photographer and licence shown on each),
+    <a href="https://www.are.na" target="_blank" rel="noopener">Are.na</a> (public channels),
+    and <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (exhibition dates). Nothing is stored; every visit pulls fresh.
+  </footer>
+
+  <dialog id="sheet"><div class="sheet" id="sheetInner"></div></dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- feeds ----------
+  const COMMONS = 'https://commons.wikimedia.org/w/api.php';
+  const ARENA = 'https://api.are.na/v2';
+  const WIKIDATA = 'https://query.wikidata.org/sparql';
+
+  // Each feed runs a few title searches on Commons, newest uploads first, then merges them.
+  const FEEDS = {
+    made:  ['"art installation"', '"installation art"', '"contemporary art"', '"public art"', '"street art"'],
+    walls: ['mural', 'graffiti', '"street art"', '"paste-up"'],
+    view:  ['"installation view"', '"exhibition view"', 'Ausstellungsansicht', 'biennale', 'biennial', '"art fair"', 'vernissage'],
+  };
+  // old things that also match those words (ancient murals, temple frescoes, archive scans)
+  const OLD = /fresco|temple|mandir|church|cathedral|chapel|monastery|tomb|cave|ancient|medieval|century|annual report|\b1[0-8]\d\d\b|\b19[0-8]\d\b|LCCN|postcard/i;
+  const ARENA_TERMS = ['contemporary art', 'art now', 'installation art', 'exhibition', 'new paintings', 'artists'];
+
+  const stripHtml = (s) => {
+    if (!s) return '';
+    const d = new DOMParser().parseFromString(String(s), 'text/html');
+    return (d.body.textContent || '').replace(/\s+/g, ' ').trim();
+  };
+  const ugly = (s) => !s || /^(IMG|DSC|DSCF|PXL|P\d{5,}|_?MG_|GOPR|DJI|Screenshot|\d{6,})/i.test(s) || s.length < 3;
+  const fileTitle = (t) => t.replace(/^File:/, '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_]+/g, ' ').trim();
+  const clip = (s, n) => (s && s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s);
+
+  async function getJSON(url, opts) {
+    const r = await fetch(url, opts);
+    if (!r.ok) throw new Error(r.status + ' ' + url);
+    return r.json();
+  }
+
+  async function commonsSearch(term) {
+    const p = new URLSearchParams({
+      action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '6',
+      gsrsearch: `intitle:${term} filetype:bitmap`, gsrsort: 'create_timestamp_desc', gsrlimit: '20',
+      prop: 'imageinfo', iiprop: 'url|timestamp|extmetadata|size|mime', iiurlwidth: '1000',
+      iiextmetadatafilter: 'Artist|LicenseShortName|ImageDescription|ObjectName|DateTimeOriginal',
+    });
+    const d = await getJSON(COMMONS + '?' + p);
+    return Object.values((d.query && d.query.pages) || {});
+  }
+
+  async function commonsFeed(key) {
+    const res = await Promise.allSettled(FEEDS[key].map(commonsSearch));
+    if (!res.some(r => r.status === 'fulfilled')) throw res[0].reason;
+    const byId = new Map();
+    res.forEach(r => r.status === 'fulfilled' && r.value.forEach(pg => byId.set(pg.pageid, pg)));
+    const pages = [...byId.values()].sort((a, b) => Date.parse(b.imageinfo[0].timestamp) - Date.parse(a.imageinfo[0].timestamp));
+    const out = [], series = {};
+    for (const pg of pages) {
+      if (OLD.test(pg.title)) continue;
+      // people upload whole sets at once (photo 1, 2, 3 …): keep two from each set
+      const set = fileTitle(pg.title).replace(/[\d\s().,_-]+$/, '').slice(0, 28).toLowerCase();
+      if ((series[set] = (series[set] || 0) + 1) > 2) continue;
+      const ii = pg.imageinfo && pg.imageinfo[0];
+      if (!ii || !/image\/(jpeg|png|webp)/.test(ii.mime) || ii.width < 600 || ii.height < 450) continue;
+      const m = ii.extmetadata || {};
+      const desc = stripHtml(m.ImageDescription && m.ImageDescription.value);
+      const name = stripHtml(m.ObjectName && m.ObjectName.value) || fileTitle(pg.title);
+      let title = name;
+      if (ugly(title)) title = desc ? clip(desc, 70) : 'Untitled upload';
+      out.push({
+        id: 'c' + pg.pageid,
+        img: ii.thumburl || ii.url,
+        title,
+        by: clip(stripHtml(m.Artist && m.Artist.value), 60) || 'Unknown photographer',
+        byLabel: 'Photo',
+        license: m.LicenseShortName ? stripHtml(m.LicenseShortName.value) : '',
+        when: ii.timestamp,
+        whenLabel: 'Uploaded',
+        taken: stripHtml(m.DateTimeOriginal && m.DateTimeOriginal.value).slice(0, 10),
+        desc: desc && desc !== title ? clip(desc, 420) : '',
+        link: ii.descriptionurl,
+        linkLabel: 'Open on Wikimedia Commons',
+        source: 'Wikimedia Commons',
+      });
+    }
+    return out;
+  }
+
+  async function arenaFeed() {
+    const terms = shuffle(ARENA_TERMS.slice()).slice(0, 3);
+    const lists = await Promise.allSettled(terms.map(t => getJSON(`${ARENA}/search/channels?q=${encodeURIComponent(t)}&per=24`)));
+    const seen = new Set(); let chans = [];
+    for (const r of lists) {
+      if (r.status !== 'fulfilled') continue;
+      for (const c of r.value.channels || []) {
+        if (seen.has(c.id) || !c.length || c.status === 'private') continue;
+        seen.add(c.id); chans.push(c);
+      }
+    }
+    const monthAgo = Date.now() - 45 * 864e5;
+    chans = chans.filter(c => Date.parse(c.updated_at) > monthAgo)
+                 .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)).slice(0, 7);
+    const per = 24;
+    const pages = await Promise.allSettled(chans.map(c =>
+      getJSON(`${ARENA}/channels/${c.slug}/contents?per=${per}&page=${Math.max(1, Math.ceil(c.length / per))}`)
+        .then(d => ({ c, blocks: d.contents || [] }))));
+    const out = [];
+    for (const r of pages) {
+      if (r.status !== 'fulfilled') continue;
+      const { c, blocks } = r.value;
+      for (const b of blocks) {
+        const im = b.image && (b.image.large || b.image.display);
+        if (!im || !im.url || (b.class !== 'Image' && b.class !== 'Link')) continue;
+        const title = stripHtml(b.title || b.generated_title) ;
+        out.push({
+          id: 'a' + b.id,
+          img: im.url,
+          title: ugly(title) || /\.(jpe?g|png|webp|gif)$/i.test(title) ? `From “${c.title}”` : clip(title, 80),
+          by: b.connected_by_username || (b.user && b.user.full_name) || 'someone',
+          byLabel: 'Added by',
+          channel: c.title,
+          channelUrl: `https://www.are.na/${c.user ? c.user.slug : 'channel'}/${c.slug}`,
+          when: b.connected_at || b.created_at,
+          whenLabel: 'Added',
+          desc: clip(stripHtml(b.description), 360),
+          sourceUrl: b.source && b.source.url,
+          link: `https://www.are.na/block/${b.id}`,
+          linkLabel: 'Open on Are.na',
+          source: 'Are.na',
+        });
+      }
+    }
+    out.sort((a, b) => Date.parse(b.when) - Date.parse(a.when));
+    return out.slice(0, 40);
+  }
+
+  async function openingsFeed() {
+    const q = `SELECT ?ex (SAMPLE(?l) AS ?label) (MIN(?s) AS ?start) (MAX(?e) AS ?end) (SAMPLE(?img) AS ?image) (SAMPLE(?pl) AS ?place) (SAMPLE(?cl) AS ?city) WHERE {
+      ?ex wdt:P31/wdt:P279* wd:Q667276; wdt:P580 ?s. OPTIONAL { ?ex wdt:P582 ?e }
+      FILTER(?s >= "2024-06-01"^^xsd:dateTime && ?s <= NOW() + "P75D"^^xsd:duration)
+      FILTER(!BOUND(?e) || ?e >= NOW())
+      { ?ex wdt:P921|wdt:P710 ?a. ?a wdt:P569 ?b. FILTER(YEAR(?b) >= 1955) }
+      UNION { ?ex wdt:P276 ?v. ?v wdt:P31/wdt:P279* ?vt. VALUES ?vt { wd:Q1060829 wd:Q1408893 wd:Q16917286 } }
+      UNION { ?ex wdt:P136|wdt:P921 ?g. VALUES ?g { wd:Q186030 wd:Q217752 } }
+      ?ex rdfs:label ?l. FILTER(LANG(?l) IN ("en","mul","de","fr","es","it","nl","pt"))
+      OPTIONAL { ?ex wdt:P18 ?img }
+      OPTIONAL { ?ex wdt:P276 ?p. ?p rdfs:label ?pl. FILTER(LANG(?pl) IN ("en","mul")) OPTIONAL { ?p wdt:P131 ?c. ?c rdfs:label ?cl. FILTER(LANG(?cl) = "en") } }
+    } GROUP BY ?ex LIMIT 120`;
+    const d = await getJSON(WIKIDATA + '?format=json&query=' + encodeURIComponent(q), { headers: { Accept: 'application/sparql-results+json' } });
+    const now = Date.now();
+    return d.results.bindings.map(b => {
+      const start = b.start && b.start.value, end = b.end && b.end.value;
+      return {
+        id: 'w' + b.ex.value.split('/').pop(),
+        title: b.label.value,
+        place: b.place && b.place.value, city: b.city && b.city.value,
+        start, end,
+        upcoming: Date.parse(start) > now,
+        img: b.image ? b.image.value.replace(/^http:/, 'https:') + '?width=400' : '',
+        link: b.ex.value.replace(/^http:/, 'https:'),
+      };
+    }).filter(x => x.title && !/^Q\d+$/.test(x.title))
+      .sort((a, b) => (a.upcoming - b.upcoming) || (Date.parse(b.start) - Date.parse(a.start)));
+  }
+
+  // ---------- helpers ----------
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function ago(iso) {
+    const t = Date.parse(iso); if (!t) return '';
+    const s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 90) return 'just now';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago';
+    if (s < 86400 * 14) { const d = Math.round(s / 86400); return d === 1 ? 'yesterday' : d + ' days ago'; }
+    return new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  // Wikidata dates are midnight UTC; read them as calendar days, not local times
+  const fmtDate = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+  function showLine(x) {
+    if (x.upcoming) return 'Opens ' + fmtDate(x.start);
+    if (x.end) return 'Until ' + fmtDate(x.end);
+    return 'Since ' + fmtDate(x.start);
+  }
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeUrl = (u) => /^https:\/\//i.test(u || '') ? u : '';
+  function preload(src) {
+    return new Promise((res) => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.referrerPolicy = 'no-referrer'; i.src = src; });
+  }
+
+  // ---------- widgets ----------
+  const LAYOUT = [
+    { key: 'made',     size: 'large',  kind: 'rotator', feed: 'made',  dur: 9000 },
+    { key: 'today',    size: 'small',  kind: 'today' },
+    { key: 'walls',    size: 'small',  kind: 'rotator', feed: 'walls', dur: 7000 },
+    { key: 'arena',    size: 'medium', kind: 'rotator', feed: 'arena', dur: 8000, chip: 'Posted on Are.na' },
+    { key: 'view',     size: 'medium', kind: 'rotator', feed: 'view',  dur: 10000 },
+    { key: 'openings', size: 'medium', kind: 'openings' },
+  ];
+  const NAMES = { made: 'Just made', walls: 'On the walls', arena: 'Posted on Are.na', view: 'On view', openings: 'Openings', today: 'Today' };
+
+  const params = new URLSearchParams(location.search);
+  const solo = params.get('widget');
+  const grid = document.getElementById('grid');
+  const data = {};        // feed key -> items
+  const widgets = [];
+
+  const loaders = {
+    made: () => commonsFeed('made'),
+    walls: () => commonsFeed('walls'),
+    view: () => commonsFeed('view'),
+    arena: () => arenaFeed(),
+    openings: () => openingsFeed(),
+  };
+  const pending = {};
+  function load(feed) {
+    if (!pending[feed]) pending[feed] = loaders[feed]().then(items => (data[feed] = items));
+    return pending[feed];
+  }
+
+  function makeRotator(cfg, el) {
+    const state = { i: -1, items: [], timer: 0, paused: false, layerIdx: 0 };
+    el.innerHTML = `<div class="layer"></div><div class="layer"></div><div class="shade"></div>
+      <span class="chip"><span class="dot"></span>${esc(cfg.chip || NAMES[cfg.key])}</span>
+      <div class="bars"></div><div class="cap"><div class="t"></div><div class="m"></div></div>`;
+    el.style.setProperty('--dur', cfg.dur + 'ms');
+    const layers = el.querySelectorAll('.layer'), t = el.querySelector('.t'), m = el.querySelector('.m'), bars = el.querySelector('.bars');
+    const N_BARS = 5;
+
+    function meta(x) {
+      if (x.source === 'Are.na') return `${x.by} · ${x.channel} · ${ago(x.when)}`;
+      return `${x.by} · ${ago(x.when)}`;
+    }
+    function drawBars() {
+      const k = state.i % N_BARS;
+      bars.innerHTML = Array.from({ length: N_BARS }, (_, j) => `<i class="${j < k ? 'done' : j === k ? 'now' : ''}"></i>`).join('');
+    }
+    async function go(dir = 1) {
+      clearTimeout(state.timer);
+      if (!state.items.length) return;
+      let tries = 0, ok = false, next = state.i;
+      while (!ok && tries < 6) {
+        next = (next + dir + state.items.length) % state.items.length;
+        ok = await preload(state.items[next].img); tries++;
+        if (!ok) { state.items.splice(next, 1); next -= dir > 0 ? 1 : 0; if (!state.items.length) return fail('No images came back.'); }
+      }
+      state.i = next;
+      const x = state.items[state.i];
+      const L = layers[state.layerIdx = 1 - state.layerIdx], O = layers[1 - state.layerIdx];
+      L.innerHTML = `<div class="bg" style="background-image:url('${esc(x.img)}')"></div><img alt="${esc(x.title)}" referrerpolicy="no-referrer" src="${esc(x.img)}">`;
+      requestAnimationFrame(() => { L.classList.add('on'); O.classList.remove('on'); });
+      t.textContent = x.title; m.textContent = meta(x);
+      el.setAttribute('aria-label', `${NAMES[cfg.key]}: ${x.title}, ${meta(x)}`);
+      el.classList.remove('loading');
+      drawBars();
+      schedule();
+    }
+    function schedule() { clearTimeout(state.timer); if (!state.paused) state.timer = setTimeout(() => go(1), cfg.dur); }
+    function fail(msg) { el.classList.remove('loading'); el.querySelector('.cap .t').textContent = ''; el.insertAdjacentHTML('beforeend', `<div class="msg">${esc(msg)}<br>Tap to try again.</div>`); state.failed = true; }
+    function pause(p) {
+      state.paused = p; el.classList.toggle('paused', p);
+      if (p) clearTimeout(state.timer); else schedule();
+    }
+    el.addEventListener('mouseenter', () => pause(true));
+    el.addEventListener('mouseleave', () => pause(false));
+    el.addEventListener('click', () => {
+      if (state.failed) { start(true); return; }
+      if (state.items.length) openItem(cfg.feed, state.items, state.i, (i) => { if (i !== state.i) { state.i = i - 1; go(1); } });
+    });
+    async function start(force) {
+      el.querySelectorAll('.msg').forEach(n => n.remove()); state.failed = false; el.classList.add('loading');
+      if (force) delete pending[cfg.feed];
+      try {
+        const items = await load(cfg.feed);
+        state.items = items.slice();
+        // a different widget showing the same feed shouldn't mirror it
+        if (!state.items.length) return fail('Nothing new right now.');
+        state.i = -1; go(1);
+      } catch (e) { console.warn(e); fail(`Couldn't reach ${cfg.feed === 'arena' ? 'Are.na' : 'Wikimedia Commons'}.`); }
+    }
+    return { start, pause };
+  }
+
+  function makeToday(cfg, el) {
+    el.classList.add('text', 'today');
+    async function start() {
+      el.innerHTML = `<span class="chip"><span class="dot"></span>Last 24 h</span><div class="big">…</div><div class="small-t">counting new art…</div>`;
+      const feeds = ['made', 'walls', 'view', 'arena'];
+      const res = await Promise.allSettled(feeds.map(load));
+      const day = Date.now() - 864e5, ids = new Set();
+      res.forEach(r => r.status === 'fulfilled' && r.value.forEach(x => { if (Date.parse(x.when) > day) ids.add(x.id); }));
+      el.querySelector('.big').textContent = ids.size;
+      el.querySelector('.small-t').textContent = ids.size === 1 ? 'new piece surfaced in these widgets today' : 'new pieces surfaced in these widgets today';
+      el.setAttribute('aria-label', `${ids.size} new pieces in the last 24 hours`);
+    }
+    el.addEventListener('click', () => {
+      const all = ['made', 'walls', 'view', 'arena'].flatMap(k => data[k] || []);
+      const seen = new Set(); const day = Date.now() - 864e5;
+      const fresh = all.filter(x => Date.parse(x.when) > day && !seen.has(x.id) && seen.add(x.id)).sort((a, b) => Date.parse(b.when) - Date.parse(a.when));
+      if (fresh.length) openItem('today', fresh, 0);
+    });
+    return { start, pause() {} };
+  }
+
+  function makeOpenings(cfg, el) {
+    el.classList.add('text', 'openings');
+    async function start(force) {
+      el.innerHTML = `<span class="chip"><span class="dot"></span>Openings &amp; on view</span><ul><li><b>Loading shows…</b>from Wikidata</li></ul>`;
+      if (force) delete pending.openings;
+      try {
+        const items = await load('openings');
+        const ul = el.querySelector('ul');
+        if (!items.length) { ul.innerHTML = '<li><b>No dated shows found</b>Try again later.</li>'; return; }
+        const n = solo ? 10 : 3;
+        ul.innerHTML = items.slice(0, n).map(x => `<li><b>${esc(x.title)}</b>${esc(showLine(x))}${x.place ? ' · ' + esc(x.place) : ''}</li>`).join('');
+      } catch (e) {
+        console.warn(e);
+        el.querySelector('ul').innerHTML = `<li><b>Couldn't reach Wikidata</b>Tap to try again.</li>`; el.dataset.failed = '1';
+      }
+    }
+    el.addEventListener('click', () => {
+      if (el.dataset.failed) { delete el.dataset.failed; start(true); return; }
+      if (data.openings && data.openings.length) openList(data.openings);
+    });
+    return { start, pause() {} };
+  }
+
+  // ---------- sheet ----------
+  const sheet = document.getElementById('sheet'), inner = document.getElementById('sheetInner');
+  let sheetNav = null;
+  function openItem(feed, items, i, onMove) {
+    const draw = () => {
+      const x = items[i];
+      const lines = [
+        x.byLabel ? `<div>${esc(x.byLabel)}: ${esc(x.by)}</div>` : '',
+        x.channel ? `<div>Channel: <a href="${esc(safeUrl(x.channelUrl))}" target="_blank" rel="noopener" style="color:inherit">${esc(x.channel)}</a></div>` : '',
+        `<div>${esc(x.whenLabel)} ${esc(ago(x.when))}${x.taken && x.taken !== (x.when || '').slice(0, 10) ? ' · taken ' + esc(x.taken.replace(/:/g, '-')) : ''}</div>`,
+        x.license ? `<div>Licence: ${esc(x.license)}</div>` : '',
+      ].join('');
+      inner.innerHTML = `
+        <div class="pic">
+          <img src="${esc(x.img)}" alt="${esc(x.title)}" referrerpolicy="no-referrer">
+          <button class="x" type="button" aria-label="Close">✕</button>
+          ${items.length > 1 ? `<button class="nav prev" type="button" aria-label="Previous">‹</button><button class="nav next" type="button" aria-label="Next">›</button>` : ''}
+        </div>
+        <div class="body">
+          <div class="src">${esc(NAMES[feed] || '')} · ${esc(x.source)} · ${i + 1} of ${items.length}</div>
+          <h2>${esc(x.title)}</h2>
+          <div class="meta">${lines}</div>
+          ${x.desc ? `<p class="desc">${esc(x.desc)}</p>` : ''}
+          <div class="acts">
+            <a class="primary" href="${esc(safeUrl(x.link))}" target="_blank" rel="noopener">${esc(x.linkLabel)} ↗</a>
+            ${safeUrl(x.sourceUrl) ? `<a href="${esc(x.sourceUrl)}" target="_blank" rel="noopener">Original source ↗</a>` : ''}
+          </div>
+        </div>`;
+      inner.querySelector('.x').onclick = () => sheet.close();
+      const p = inner.querySelector('.prev'), n = inner.querySelector('.next');
+      if (p) p.onclick = () => move(-1);
+      if (n) n.onclick = () => move(1);
+    };
+    const move = (d) => { i = (i + d + items.length) % items.length; draw(); onMove && onMove(i); };
+    sheetNav = move;
+    draw();
+    if (!sheet.open) sheet.showModal();
+    widgets.forEach(w => w.pause(true));
+  }
+  function openList(items) {
+    sheetNav = null;
+    inner.innerHTML = `
+      <div class="body" style="position:relative">
+        <button class="x" type="button" aria-label="Close" style="position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:0;background:var(--wall-2);cursor:pointer">✕</button>
+        <div class="src">Openings &amp; on view · Wikidata</div>
+        <h2>Contemporary shows with dates</h2>
+        <div class="meta">Exhibitions open now or opening in the next ten weeks, featuring living-generation artists or at contemporary art venues. It's volunteer-entered data, so it's a sampler, not a full listing.</div>
+        <ul class="list">${items.map(x => `
+          <li><div class="th" ${x.img ? `style="background-image:url('${esc(x.img)}')"` : ''}></div>
+          <a href="${esc(safeUrl(x.link))}" target="_blank" rel="noopener"><b>${esc(x.title)}</b>
+          <span>${esc(showLine(x))}${x.end && !x.upcoming ? '' : x.end ? ' – ' + esc(fmtDate(x.end)) : ''}${x.place ? ' · ' + esc(x.place) : ''}${x.city && x.city !== x.place ? ', ' + esc(x.city) : ''}</span></a></li>`).join('')}
+        </ul>
+      </div>`;
+    inner.querySelector('.x').onclick = () => sheet.close();
+    if (!sheet.open) sheet.showModal();
+    widgets.forEach(w => w.pause(true));
+  }
+  sheet.addEventListener('close', () => widgets.forEach(w => w.pause(false)));
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) sheet.close(); });
+  document.addEventListener('keydown', (e) => {
+    if (!sheet.open || !sheetNav) return;
+    if (e.key === 'ArrowRight') sheetNav(1);
+    if (e.key === 'ArrowLeft') sheetNav(-1);
+  });
+  document.addEventListener('visibilitychange', () => widgets.forEach(w => w.pause(document.hidden || sheet.open)));
+
+  // ---------- build ----------
+  function build() {
+    grid.innerHTML = ''; widgets.length = 0;
+    const list = solo ? LAYOUT.filter(c => c.key === solo) : LAYOUT;
+    if (solo && !list.length) { location.search = ''; return; }
+    if (solo) document.body.classList.add('solo');
+    for (const cfg of list) {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = `w ${cfg.size} loading`;
+      el.dataset.key = cfg.key;
+      grid.appendChild(el);
+      const make = cfg.kind === 'rotator' ? makeRotator : cfg.kind === 'today' ? makeToday : makeOpenings;
+      const w = make(cfg, el);
+      widgets.push(w);
+      w.start();
+      if (cfg.kind !== 'rotator') el.classList.remove('loading');
+    }
+  }
+
+  document.getElementById('today').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  document.getElementById('pins').innerHTML = LAYOUT.filter(c => c.kind === 'rotator' || c.key === 'openings')
+    .map(c => `<a href="?widget=${c.key}">${esc(NAMES[c.key])} ↗</a>`).join('');
+  document.getElementById('refresh').addEventListener('click', () => { for (const k in pending) delete pending[k]; build(); });
+  if (solo) document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.open) location.search = ''; });
+  build();
+})();
+</script>
+</body>
+</html>
