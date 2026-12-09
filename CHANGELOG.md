@@ -3,6 +3,7 @@
 Every change to the 30 Days project, newest first. Entries are added by `./30 save`.
 
 <!-- new entries go below this line -->
+- 2026-12-09 16:36 · **Day 03** · Search the web too: open photos from Openverse (Flickr and more) and Wikimedia Commons join the archives, with a shoe check so only footwear shows, plus photographer and licence on each web result
 - 2026-12-03 09:25 · **Day 12** · Remove the GRAFFITI tag from the front of the graffiti box
 - 2026-12-03 09:23 · **Day 12** · Make the graffiti box neon yellow; drop the Day 12 label from the search card and set all its type in one ink color
 - 2026-12-03 09:16 · **Day 12** · Add a graffiti box: a black, paint-dripped card box with 18 DIY cards for marker ink, paint marker refills, mops, squeezers, wheatpaste, stencils, sticker slaps, spray can basics and lettering, searchable and saveable to the red box

@@ -147,7 +147,7 @@
   <header>
     <div>
       <h1 class="serif">Shoe <em>Finder</em></h1>
-      <p>Drop in a shoe you love. A vision model that runs in your browser finds the shoes that look most like it in the V&amp;A and Met fashion archives. Then keep following the ones you like.</p>
+      <p>Drop in a shoe you love. A vision model that runs in your browser finds the shoes that look most like it in the V&amp;A and Met fashion archives and in open photos from across the web. Then keep following the ones you like.</p>
     </div>
     <button class="btn" id="boardBtn">♥ Board <span id="boardCount">0</span></button>
   </header>
@@ -185,10 +185,12 @@
       </div>
 
       <div class="panel">
-        <h3>Archives</h3>
+        <h3>Search in</h3>
         <div class="toggles">
           <label><input type="checkbox" id="srcVam" checked> V&amp;A, London</label>
           <label><input type="checkbox" id="srcMet" checked> The Met, New York</label>
+          <label><input type="checkbox" id="srcWeb" checked> Web photos (Flickr &amp; more)</label>
+          <label><input type="checkbox" id="srcCommons" checked> Wikimedia Commons</label>
         </div>
       </div>
     </aside>
@@ -354,6 +356,9 @@ async function labels() {
       color: COLORS.map((c) => `a photo of a ${c} shoe`),
       material: MATERIALS.map((m) => `a photo of a ${m} shoe`),
       era: ERAS.map((e) => `a photo of a ${e} shoe`),
+      // web photos are only kept when they look more like footwear than like these
+      shoe: ["a photo of a shoe", "a photo of a pair of shoes", "a photo of a boot", "a photo of a sandal", "a photo of a sneaker", "a photo of a high heel"],
+      other: ["a photo of a person", "a photo of people in a crowd", "a photo of a street", "a photo of a building", "a photo of a landscape", "a photo of an animal", "a photo of a shop window", "a photo of a dress", "a photo of a bag", "a screenshot of text", "a photo of food", "a photo of a car"],
     };
     const out = {};
     for (const [g, t] of Object.entries(groups)) out[g] = await embedTexts(t);
@@ -414,6 +419,42 @@ async function fromMet(q, page) {
   }));
 }
 
+// ---------- the open web ----------
+const stripTags = (s) => String(s || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+const tidyTitle = (s) => s.replace(/^File:/, "").replace(/\.[a-z0-9]{3,4}$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+
+// Openverse indexes ~800M openly licensed photos from Flickr, Wikimedia and more; no key needed
+async function fromOpenverse(q, page) {
+  const key = `ov:${q}:${page}`; if (fetched.has(key)) return []; fetched.add(key);
+  const d = await getJSON(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=20&page=${page}&mature=false`).catch(() => ({}));
+  return (d.results || []).filter((r) => r.url).map((r) => ({
+    key: "ov:" + r.id, source: "Web · " + (r.source || r.provider || "Openverse").replace(/^\w/, (c) => c.toUpperCase()),
+    title: tidyTitle(r.title || q) || q, type: "",
+    maker: r.creator || "", date: "", place: "",
+    thumb: proxied(r.url), large: r.url, link: r.foreign_landing_url || r.url,
+    license: r.license ? `CC ${r.license.toUpperCase()} ${r.license_version || ""}`.trim() : "",
+  }));
+}
+
+// Wikimedia Commons: millions of free photos, CORS-friendly thumbnails
+async function fromCommons(q, page) {
+  const key = `wc:${q}:${page}`; if (fetched.has(key)) return []; fetched.add(key);
+  const u = `https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6`
+    + `&gsrsearch=${encodeURIComponent(q + " filetype:bitmap")}&gsrlimit=24&gsroffset=${(page - 1) * 24}`
+    + `&prop=imageinfo&iiprop=url|extmetadata&iiextmetadatafilter=Artist|DateTimeOriginal|LicenseShortName&iiurlwidth=400`;
+  const d = await getJSON(u).catch(() => ({}));
+  return Object.values(d.query?.pages || {}).filter((p) => p.imageinfo?.[0]?.thumburl).map((p) => {
+    const ii = p.imageinfo[0], m = ii.extmetadata || {};
+    return {
+      key: "wc:" + p.pageid, source: "Web · Wikimedia Commons",
+      title: tidyTitle(p.title), type: "",
+      maker: stripTags(m.Artist?.value).slice(0, 80), date: stripTags(m.DateTimeOriginal?.value).slice(0, 10), place: "",
+      thumb: ii.thumburl, large: ii.responsiveUrls?.["2"] || ii.url, link: ii.descriptionurl,
+      license: stripTags(m.LicenseShortName?.value),
+    };
+  });
+}
+
 // embed new candidates in small batches, caching by image URL
 async function embedItems(items, onBatch) {
   const todo = [];
@@ -451,14 +492,25 @@ function queriesFor(desc, steerWords) {
   } else met.add("shoes");
   if (steerWords) { vam.add(steerWords); met.add(steerWords + " shoes"); }
   vam.add("shoe");
-  return { vam: [...vam], met: [...met].slice(0, 2) };
+  // web photos: plain shopping words ("red leather ankle boots") find real-world shoes
+  const web = new Set();
+  if (desc) {
+    const [k1, k2] = desc.kinds, col = desc.colors[0]?.name;
+    web.add(`${col && col !== "multicolored" ? col + " " : ""}${desc.material.name} ${k1.shop}`);
+    web.add(k1.shop);
+    if (k2) web.add(k2.shop);
+  } else web.add("shoes");
+  if (steerWords) web.add(`${steerWords} ${desc ? desc.kinds[0].shop : "shoes"}`);
+  return { vam: [...vam], met: [...met].slice(0, 2), web: [...web].slice(0, 4) };
 }
 
 async function gather(desc, steerWords, pg) {
-  const { vam, met } = queriesFor(desc, steerWords);
+  const { vam, met, web } = queriesFor(desc, steerWords);
   const jobs = [];
   if ($("srcVam").checked) for (const q of vam) jobs.push(fromVam(q, pg));
   if ($("srcMet").checked) for (const q of met) jobs.push(fromMet(q, pg));
+  if ($("srcWeb").checked) for (const q of web) jobs.push(fromOpenverse(q, pg));
+  if ($("srcCommons").checked) for (const q of web.slice(0, 3)) jobs.push(fromCommons(q, pg));
   // a random slice of the whole shoe collection keeps discovery from narrowing too fast
   if ($("srcVam").checked) jobs.push(fromVam("shoe", 2 + Math.floor(Math.random() * 60)));
   return (await Promise.all(jobs)).flat();
@@ -487,27 +539,42 @@ async function search({ vec, thumb, label, fromKey, keepTrail }) {
 }
 
 async function pull(id, steerWords, pg) {
-  status("Searching the archives…", 0);
+  status("Searching archives and the web…", 0);
   const items = await gather(current.desc, steerWords, pg);
   if (id !== runId) return;
   let last = 0;
   await embedItems(items, (f) => {
     if (id !== runId) return;
-    if (f != null) status(`Comparing ${pool.size} archive shoes…`, f);
+    if (f != null) status(`Comparing ${pool.size} shoes…`, f);
     if (Date.now() - last > 350 || f === 1) { last = Date.now(); render(); }
   });
   if (id !== runId) return;
   render();
-  status(`${pool.size} archive shoes compared. Tap any one to follow it.`);
+  status(`${pool.size} shoes compared. Tap any one to follow it.`);
 }
 
 // ---------- rendering ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+// web photos pass a quick "is this a shoe?" check before they can be shown
+let gate = null, gateWait = false;
+function looksLikeShoe(it) {
+  if (it.license == null) return true; // archive records are already footwear
+  if (!gate) {
+    if (labelEmb && !gateWait) { gateWait = true; labelEmb.then((L) => { gate = L; render(); }, () => { gateWait = false; }); }
+    return false;
+  }
+  if (it.shoe == null) {
+    const best = (es) => Math.max(...es.map((e) => dot(e, it.emb)));
+    it.shoe = best(gate.shoe) > best(gate.other);
+  }
+  return it.shoe;
+}
+
 function ranked() {
   if (!current) return [];
   const seen = new Set(trail.map((t) => t.fromKey));
-  return [...pool.values()].filter((it) => it.emb && !seen.has(it.key))
+  return [...pool.values()].filter((it) => it.emb && !seen.has(it.key) && looksLikeShoe(it))
     .map((it) => ({ it, s: dot(current.vec, it.emb) })).sort((a, b) => b.s - a.s).slice(0, 60);
 }
 
@@ -516,7 +583,7 @@ function render() {
   const top = rows[0]?.s ?? 1, bottom = rows.at(-1)?.s ?? 0;
   $("grid").innerHTML = rows.map(({ it, s }, i) => {
     const saved = board.has(it.key);
-    const record = [["Type", it.type !== it.title && it.type], ["Date", it.date], ["Maker", it.maker], ["Place", it.place], ["Archive", it.source]]
+    const record = [["Type", it.type !== it.title && it.type], ["Date", it.date], ["Maker", it.maker], ["Place", it.place], ["Source", it.source], ["Licence", it.license]]
       .filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
     return `
     <article class="entry">
@@ -529,7 +596,7 @@ function render() {
         <div class="actions">
           <button class="btn dark" data-more="${esc(it.key)}">More like this →</button>
           <button class="btn ${saved ? "saved" : ""}" data-heart="${esc(it.key)}">${saved ? "♥ Saved" : "♡ Save"}</button>
-          <a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">Archive record ↗</a>
+          <a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">${it.license != null ? "Original photo" : "Archive record"} ↗</a>
           <a class="btn" href="https://lens.google.com/uploadbyurl?url=${encodeURIComponent(it.large)}" target="_blank" rel="noopener">Find to buy ↗</a>
         </div>
       </div>
@@ -580,10 +647,10 @@ function showDetail(key) {
   open = it;
   $("dImg").src = it.large; $("dImg").alt = it.title;
   $("dTitle").textContent = it.title;
-  $("dMeta").innerHTML = [["Type", it.type], ["Date", it.date], ["Maker", it.maker], ["Place", it.place], ["Archive", it.source]]
+  $("dMeta").innerHTML = [["Type", it.type], ["Date", it.date], ["Maker", it.maker], ["Place", it.place], ["Source", it.source], ["Licence", it.license]]
     .filter(([, v]) => v).map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
   $("dSave").textContent = board.has(it.key) ? "♥ Saved" : "♡ Save";
-  $("dLinks").innerHTML = `<a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">Open in archive ↗</a>
+  $("dLinks").innerHTML = `<a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">${it.license != null ? "Open original photo" : "Open in archive"} ↗</a>
     <a class="btn" href="https://lens.google.com/uploadbyurl?url=${encodeURIComponent(it.large)}" target="_blank" rel="noopener">Find similar to buy ↗</a>`;
   $("dlg").showModal();
 }
@@ -715,7 +782,7 @@ $("deeper").onclick = async () => {
   const id = ++runId;
   await pull(id, $("steer").value.trim() || null, ++page);
 };
-["srcVam", "srcMet"].forEach((k) => $(k).onchange = () => { if (current) pull(++runId, null, page); });
+["srcVam", "srcMet", "srcWeb", "srcCommons"].forEach((k) => $(k).onchange = () => { if (current) pull(++runId, null, page); });
 
 // ---------- start-up: examples from the archive, warm the models ----------
 (async () => {
