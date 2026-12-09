@@ -125,10 +125,17 @@
     <div class="row">
       <label><span>Tracking point</span></label>
       <div class="seg" id="pointMode">
-        <button data-v="tip" class="on">Top tip</button>
+        <button data-v="tip" class="on">Pen tip</button>
+        <button data-v="back">Cap end</button>
         <button data-v="center">Center</button>
-        <button data-v="bottom">Bottom</button>
       </div>
+      <p class="hint">The dashed line shows the pen body; the ring is the end that draws. Wrong end? Press <b>X</b> or Flip.</p>
+      <button class="linkbtn" id="flipBtn">⇅ Flip end</button>
+    </div>
+    <div class="row">
+      <label><span>Tip reach</span><span id="reachV"></span></label>
+      <input type="range" id="reach" min="0" max="50" value="15">
+      <p class="hint">How far past the yellow the nib sits (your hand and the metal tip aren't yellow).</p>
     </div>
     <div class="row">
       <label><span>Color range</span><span id="tolV"></span></label>
@@ -197,6 +204,7 @@
       <ol>
         <li>Allow the <b>camera</b>. Nothing leaves your computer.</li>
         <li>Hold the pen so the <b>yellow body</b> is visible.</li>
+        <li>The ring follows the <b>tip</b>. If it grabs the cap end, press <b>X</b>.</li>
         <li>Press <b>Space</b> to lift or drop the ink between words.</li>
       </ol>
       <button class="go" id="startBtn">Start drawing</button>

@@ -29,7 +29,9 @@
     fadeSec: 4,
     fade: false,
     ink: true,
-    mode: 'tip',
+    mode: 'tip',               // tip = writing end, back = cap end, center
+    flip: false,               // start from the upper end instead of the lower one
+    reach: 15,                 // % of the visible yellow length to extend past the end
     mirror: true,
     bg: 'dim',
     showMask: false,
@@ -42,6 +44,8 @@
   let current = null;
   let lost = 99;
   let pen = null;        // smoothed {x,y} normalized, or null
+  let axis = null;       // {a, b} pen body line for the HUD (b = tracked end)
+  let lastEnd = null;    // tracked end last frame, in processing pixels
   let picking = false;
   let W = 0, H = 0, dpr = 1;
 
@@ -148,51 +152,99 @@
 
     // Connected components (4-neighbour flood fill), keep the biggest.
     labels.fill(0);
-    let label = 0, best = 0, bestCount = 0, bestMinY = 0, bestMaxY = 0, bestSX = 0, bestSY = 0;
+    let label = 0, best = 0, bestCount = 0;
+    let B = null; // stats of the biggest blob
     for (let i = 0; i < n; i++) {
       if (!mask[i] || labels[i]) continue;
       label++;
-      let sp = 0, count = 0, minY = PH, maxY = 0, sx = 0, sy = 0;
+      let sp = 0, count = 0, minY = PH, maxY = 0, minX = PW, maxX = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
       stack[sp++] = i; labels[i] = label;
       while (sp) {
         const j = stack[--sp];
         const x = j % PW, y = (j / PW) | 0;
-        count++; sx += x; sy += y;
+        count++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
         if (y < minY) minY = y;
         if (y > maxY) maxY = y;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
         if (x > 0 && mask[j - 1] && !labels[j - 1]) { labels[j - 1] = label; stack[sp++] = j - 1; }
         if (x < PW - 1 && mask[j + 1] && !labels[j + 1]) { labels[j + 1] = label; stack[sp++] = j + 1; }
         if (y > 0 && mask[j - PW] && !labels[j - PW]) { labels[j - PW] = label; stack[sp++] = j - PW; }
         if (y < PH - 1 && mask[j + PW] && !labels[j + PW]) { labels[j + PW] = label; stack[sp++] = j + PW; }
       }
-      if (count > bestCount) { bestCount = count; best = label; bestMinY = minY; bestMaxY = maxY; bestSX = sx; bestSY = sy; }
+      if (count > bestCount) { bestCount = count; best = label; B = { minY, maxY, minX, maxX, sx, sy, sxx, syy, sxy }; }
     }
 
     if (S.showMask) drawMask(img, best);
 
     const minPixels = Math.max(12, n * 0.0006);
-    if (!best || bestCount < minPixels) return null;
+    if (!best || bestCount < minPixels) { lastEnd = null; return null; }
 
-    let px, py;
-    if (S.mode === 'center') {
-      px = bestSX / bestCount; py = bestSY / bestCount;
-    } else {
-      // Average x over the 3 outermost rows of the blob for a steady tip.
-      const top = S.mode === 'tip';
-      const y0 = top ? bestMinY : bestMaxY;
-      let sx = 0, c = 0;
-      for (let k = 0; k < 3; k++) {
-        const y = top ? y0 + k : y0 - k;
-        if (y < 0 || y >= PH) continue;
-        const row = y * PW;
-        for (let x = 0; x < PW; x++) if (labels[row + x] === best) { sx += x; c++; }
+    const mx = B.sx / bestCount, my = B.sy / bestCount;
+    const toNorm = (x, y) => {
+      let nx = (x + 0.5) / PW;
+      if (S.mirror) nx = 1 - nx;
+      return { x: nx, y: (y + 0.5) / PH };
+    };
+    if (S.mode === 'center') { lastEnd = null; return { ...toNorm(mx, my), axis: null }; }
+
+    // Pen direction = principal axis of the blob (covariance / PCA).
+    const cxx = B.sxx / bestCount - mx * mx;
+    const cyy = B.syy / bestCount - my * my;
+    const cxy = B.sxy / bestCount - mx * my;
+    const th = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+    const ux = Math.cos(th), uy = Math.sin(th);
+    const half = (cxx + cyy) / 2, disc = Math.sqrt(Math.max(0, half * half - (cxx * cyy - cxy * cxy)));
+    const l1 = half + disc, l2 = Math.max(1e-3, half - disc);
+    const elongated = l1 / l2 > 4; // clearly a stick, not a round smudge
+
+    // Project every blob pixel on the axis to find the two ends.
+    let tMin = Infinity, tMax = -Infinity;
+    for (let y = B.minY; y <= B.maxY; y++) {
+      const row = y * PW;
+      for (let x = B.minX; x <= B.maxX; x++) {
+        if (labels[row + x] !== best) continue;
+        const t = (x - mx) * ux + (y - my) * uy;
+        if (t < tMin) tMin = t;
+        if (t > tMax) tMax = t;
       }
-      px = c ? sx / c : bestSX / bestCount;
-      py = y0 + (top ? 0.5 : -0.5);
     }
-    let nx = (px + 0.5) / PW, ny = (py + 0.5) / PH;
-    if (S.mirror) nx = 1 - nx;
-    return { x: nx, y: ny };
+    // Average the pixels near each end so the point doesn't flicker.
+    const band = Math.max(1.5, (tMax - tMin) * 0.04);
+    let ax = 0, ay = 0, ac = 0, bx = 0, by = 0, bc = 0;
+    for (let y = B.minY; y <= B.maxY; y++) {
+      const row = y * PW;
+      for (let x = B.minX; x <= B.maxX; x++) {
+        if (labels[row + x] !== best) continue;
+        const t = (x - mx) * ux + (y - my) * uy;
+        if (t > tMax - band) { ax += x; ay += y; ac++; }
+        if (t < tMin + band) { bx += x; by += y; bc++; }
+      }
+    }
+    const endA = { x: ax / ac, y: ay / ac, dx: ux, dy: uy };
+    const endB = { x: bx / bc, y: by / bc, dx: -ux, dy: -uy };
+
+    // Which end is the writing tip? Stick with the end we followed last frame;
+    // when the pen first shows up, take the lower end (or the upper one if flipped).
+    let tip;
+    if (lastEnd) {
+      const da = Math.hypot(endA.x - lastEnd.x, endA.y - lastEnd.y);
+      const db = Math.hypot(endB.x - lastEnd.x, endB.y - lastEnd.y);
+      tip = da <= db ? endA : endB;
+    } else {
+      const lower = endA.y >= endB.y ? endA : endB;
+      tip = S.flip ? (lower === endA ? endB : endA) : lower;
+    }
+    lastEnd = { x: tip.x, y: tip.y };
+    const back = tip === endA ? endB : endA;
+    const chosen = S.mode === 'back' ? back : tip;
+    const other = chosen === tip ? back : tip;
+
+    // The real nib sticks out past the yellow body (grip + metal tip), so reach a bit further.
+    const len = tMax - tMin;
+    const reach = elongated && S.mode === 'tip' ? (S.reach / 100) * len : 0;
+    const px = chosen.x + chosen.dx * reach, py = chosen.y + chosen.dy * reach;
+    return { ...toNorm(px, py), axis: { a: toNorm(other.x, other.y), b: toNorm(px, py) } };
   }
 
   function drawMask(img, best) {
@@ -223,6 +275,7 @@
       const sx = fx.filter(raw.x * 1000, now, minCut, beta) / 1000;
       const sy = fy.filter(raw.y * 1000, now, minCut, beta) / 1000;
       pen = { x: sx, y: sy };
+      axis = raw.axis;
       lost = 0;
       addPoint(pen, now);
     } else {
@@ -311,6 +364,13 @@
     hctx.clearRect(0, 0, W, H);
     if (!pen) return;
     const x = pen.x * W, y = pen.y * H;
+    if (axis) { // faint line along the pen so you can see which end is drawing
+      hctx.strokeStyle = 'rgba(255,255,255,.28)';
+      hctx.lineWidth = 1.5 * dpr;
+      hctx.setLineDash([3 * dpr, 5 * dpr]);
+      hctx.beginPath(); hctx.moveTo(axis.a.x * W, axis.a.y * H); hctx.lineTo(x, y); hctx.stroke();
+      hctx.setLineDash([]);
+    }
     const r = (10 + S.width * 0.6) * dpr;
     hctx.lineWidth = 2 * dpr;
     if (S.ink) {
@@ -416,6 +476,7 @@
     $('#widthV').textContent = S.width + 'px';
     $('#glowV').textContent = S.glow + '%';
     $('#fadeV').textContent = S.fadeSec + 's';
+    $('#reachV').textContent = S.reach + '%';
     const col = `hsl(${S.hue} 100% 50%)`;
     $('#swatch').style.background = col;
     $('#swatch').style.boxShadow = `0 0 10px ${col}`;
@@ -433,6 +494,16 @@
   bindRange('width', 'width');
   bindRange('glow', 'glow');
   bindRange('fade', 'fadeSec');
+  bindRange('reach', 'reach');
+
+  // Swap which end of the pen draws (if it grabbed the cap end).
+  function flipEnd() {
+    S.flip = !S.flip;
+    if (lastEnd) lastEnd = null; // re-pick from the other side next frame
+    current = null; fx.reset(); fy.reset();
+    toast(S.flip ? 'Drawing from the upper end' : 'Drawing from the lower end');
+  }
+  $('#flipBtn').addEventListener('click', flipEnd);
 
   const bindSeg = (id, fn) => {
     const el = $('#' + id);
@@ -442,7 +513,7 @@
       fn(b.dataset.v);
     });
   };
-  bindSeg('pointMode', (v) => { S.mode = v; current = null; fx.reset(); fy.reset(); });
+  bindSeg('pointMode', (v) => { S.mode = v; current = null; lastEnd = null; fx.reset(); fy.reset(); });
   bindSeg('bgMode', (v) => { S.bg = v; stage.dataset.bg = v; });
   bindSeg('mirrorMode', (v) => { S.mirror = v === '1'; stage.classList.toggle('mirror', S.mirror); current = null; fx.reset(); fy.reset(); });
 
@@ -469,6 +540,7 @@
     else if (k === 'c') clear();
     else if (k === 'f') setFade(!S.fade);
     else if (k === 'm') setMask(!S.showMask);
+    else if (k === 'x') flipEnd();
     else if (k === 's') save();
     else if (k === 'escape') { picking = false; stage.style.cursor = ''; $('#panel').classList.remove('open'); $('#setBtn').classList.remove('on'); }
   });

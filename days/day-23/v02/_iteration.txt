@@ -1,0 +1,1 @@
+2026-12-09 18:44	Track the end of the pen instead of the whole pen: finds the pen's direction, follows the writing tip and reaches past the yellow to the nib, with Flip end (X), a tip reach slider and a dashed guide along the pen
