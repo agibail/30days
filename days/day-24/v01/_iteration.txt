@@ -1,0 +1,1 @@
+2026-12-10 03:19	Make Label Cam: a camera with a label maker built in. Type on the LCD, print embossed or printed tape onto the live picture, drag, turn and resize it, snap and save the photo with the label in it, with match-light shading

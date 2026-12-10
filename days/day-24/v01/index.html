@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Day 24 · Label Cam</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #111; color: #eee; font: 14px/1.4 -apple-system, system-ui, sans-serif; overflow: hidden; }
+  body { display: flex; flex-direction: column; height: 100dvh; }
+
+  #stage { flex: 1; min-height: 0; position: relative; display: grid; place-items: center; background: #0b0b0b; overflow: hidden; }
+  #view { display: block; touch-action: none; cursor: default; border-radius: 6px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .35s; }
+  #flash.on { opacity: .85; transition: none; }
+  #msg { position: absolute; inset: 0; display: none; place-items: center; text-align: center; padding: 24px; color: #bbb; }
+  #msg.show { display: grid; }
+  #msg button { margin-top: 12px; }
+  #mode { position: absolute; top: 12px; left: 12px; font: 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .08em; padding: 6px 9px; border-radius: 99px; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); }
+  #mode .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #e33; margin-right: 6px; vertical-align: 0; animation: blink 1.2s infinite; }
+  #mode.photo .dot { background: #8c8; animation: none; }
+  @keyframes blink { 50% { opacity: .25; } }
+  #hint { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 12px; color: rgba(255,255,255,.55); pointer-events: none; text-shadow: 0 1px 2px #000; }
+
+  /* the label maker */
+  #device {
+    flex: none; margin: 0 auto 10px; width: min(760px, calc(100% - 16px));
+    padding: 14px 16px 16px; border-radius: 26px 26px 34px 34px;
+    background: linear-gradient(#5a5e66, #3c4047 60%, #2f3238);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.18), inset 0 -4px 0 rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.5);
+    display: grid; grid-template-columns: 1fr auto; gap: 12px 14px; align-items: center;
+  }
+  .lcd {
+    grid-column: 1; position: relative; border-radius: 10px; padding: 8px 12px;
+    background: linear-gradient(#b9c79a, #9fb07c); box-shadow: inset 0 3px 8px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.15);
+    border: 3px solid #23262b;
+  }
+  .lcd input {
+    width: 100%; border: 0; outline: 0; background: transparent; color: #1e2814;
+    font: 34px/1 "VT323", ui-monospace, monospace; letter-spacing: .06em; caret-color: #1e2814;
+    text-shadow: 1px 1px 0 rgba(0,0,0,.12);
+  }
+  .lcd input::placeholder { color: rgba(30,40,20,.35); }
+  .lcd .status { font: 15px/1 "VT323", monospace; color: rgba(30,40,20,.7); display: flex; justify-content: space-between; margin-top: 2px; }
+  #shutter {
+    grid-column: 2; grid-row: 1 / span 2; width: 78px; height: 78px; border-radius: 50%; border: 0; cursor: pointer;
+    background: radial-gradient(circle at 40% 35%, #ff6b5b, #d21f1f 55%, #8d0e0e);
+    box-shadow: 0 0 0 5px #23262b, 0 0 0 7px #6b7079, 0 6px 14px rgba(0,0,0,.6), inset 0 -4px 8px rgba(0,0,0,.35);
+    color: #fff; font: 700 11px/1 -apple-system, system-ui, sans-serif; letter-spacing: .1em;
+  }
+  #shutter:active { transform: translateY(2px) scale(.97); }
+  .row { grid-column: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tapes { display: flex; gap: 6px; margin-right: 6px; }
+  .tape { width: 34px; height: 22px; border-radius: 4px; border: 2px solid transparent; cursor: pointer; padding: 0;
+    box-shadow: inset 0 3px 3px rgba(255,255,255,.25), inset 0 -3px 3px rgba(0,0,0,.25); }
+  .tape.on { border-color: #fff; transform: translateY(-2px); }
+  button.key {
+    border: 0; border-radius: 9px; padding: 8px 12px; cursor: pointer; color: #eee;
+    font: 600 12px/1 -apple-system, system-ui, sans-serif; letter-spacing: .04em;
+    background: linear-gradient(#4d5159, #363940); box-shadow: 0 3px 0 #1d1f23, inset 0 1px 0 rgba(255,255,255,.15);
+  }
+  button.key:active { transform: translateY(2px); box-shadow: 0 1px 0 #1d1f23; }
+  button.key.print { background: linear-gradient(#f2d03b, #d4a90f); color: #2a2000; box-shadow: 0 3px 0 #7d6206, inset 0 1px 0 rgba(255,255,255,.4); }
+  button.key[disabled] { opacity: .35; pointer-events: none; }
+  label.key { display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 -apple-system, system-ui, sans-serif; color: #ccc; cursor: pointer; }
+  .sp { flex: 1; }
+  @media (max-width: 560px) {
+    #device { grid-template-columns: 1fr; border-radius: 22px; padding: 12px; }
+    #shutter { grid-column: 1; grid-row: auto; justify-self: center; width: 66px; height: 66px; }
+    .lcd input { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="view" width="1280" height="720"></canvas>
+    <div id="flash"></div>
+    <div id="mode"><span class="dot"></span><span id="modeText">LIVE</span></div>
+    <div id="msg"><div><div id="msgText">Starting camera…</div><button class="key" id="msgUpload">Use a photo instead</button></div></div>
+    <div id="hint">Type a label and press PRINT · drag to move · drag the corner dot to turn & resize · scroll or pinch too</div>
+  </div>
+
+  <div id="device">
+    <div class="lcd">
+      <input id="text" maxlength="40" placeholder="TYPE A LABEL" autocomplete="off" spellcheck="false" value="FRAGILE">
+      <div class="status"><span id="lcdTape">TAPE: RED</span><span id="lcdCount">7/40</span></div>
+    </div>
+    <button id="shutter" title="Take photo (Space when not typing)">SNAP</button>
+    <div class="row">
+      <div class="tapes" id="tapes"></div>
+      <button class="key print" id="print" title="Print a new label (Enter)">PRINT ⏎</button>
+      <button class="key" id="remove" title="Peel off selected label">PEEL</button>
+      <label class="key" title="Darken or brighten labels to match the light in the scene"><input type="checkbox" id="matchLight" checked> MATCH LIGHT</label>
+      <span class="sp"></span>
+      <button class="key" id="retake" disabled>RETAKE</button>
+      <button class="key" id="save">SAVE</button>
+      <button class="key" id="flip" title="Switch camera">FLIP</button>
+      <button class="key" id="upload">PHOTO…</button>
+      <input type="file" id="file" accept="image/*" hidden>
+    </div>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const view = $('#view'), ctx = view.getContext('2d');
+const video = document.createElement('video');
+video.playsInline = true; video.muted = true;
+const photo = document.createElement('canvas'); // frozen frame
+const textIn = $('#text');
+
+const TAPES = [
+  { id: 'red',    name: 'RED',    tape: '#c3161c', style: 'emboss' },
+  { id: 'black',  name: 'BLACK',  tape: '#18181a', style: 'emboss' },
+  { id: 'blue',   name: 'BLUE',   tape: '#1c4aa0', style: 'emboss' },
+  { id: 'green',  name: 'GREEN',  tape: '#1e7038', style: 'emboss' },
+  { id: 'yellow', name: 'YELLOW', tape: '#f0c419', style: 'emboss' },
+  { id: 'white',  name: 'WHITE',  tape: '#f6f4ee', style: 'thermal', ink: '#121212' },
+  { id: 'clear',  name: 'CLEAR',  tape: 'rgba(240,244,248,.28)', style: 'thermal', ink: '#0d0d0d' },
+];
+let tapeId = 'red';
+
+let mode = 'live';           // 'live' | 'photo'
+let facing = 'environment';
+let stream = null;
+let W = 1280, H = 720;       // source size
+let labels = [];
+let selected = null;
+let editing = false;       // true when a label was tapped: LCD + tape edit it
+let lightGrid = null;        // 8x8 luminance samples
+let frame = 0;
+
+/* ---------- seeded random ---------- */
+function rng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ---------- render a label to its own canvas ---------- */
+const LH = 220; // label render height in px
+function renderLabel(L) {
+  const key = L.text + '|' + L.tape + '|' + L.seed;
+  if (L._k === key) return L._c;
+  const T = TAPES.find(t => t.id === L.tape);
+  const r = rng(L.seed);
+  const emboss = T.style === 'emboss';
+  const text = emboss ? L.text.toUpperCase() : L.text;
+  const fontPx = LH * (emboss ? 0.56 : 0.52);
+  const font = `${emboss ? 700 : 500} ${fontPx}px "Archivo Narrow", "Arial Narrow", "Helvetica Neue", sans-serif`;
+  const m = document.createElement('canvas').getContext('2d');
+  m.font = font;
+  const spacing = emboss ? fontPx * 0.1 : fontPx * 0.02;
+  const chars = [...text].map(ch => ({ ch, w: m.measureText(ch).width }));
+  const textW = chars.reduce((s, c) => s + c.w + spacing, 0) - spacing;
+  const pad = LH * (emboss ? 0.42 : 0.32);
+  const w = Math.ceil(textW + pad * 2), h = LH;
+
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+
+  // tape body with slightly uneven cut ends
+  const cutL = (r() - .5) * LH * 0.08, cutR = (r() - .5) * LH * 0.08;
+  g.beginPath();
+  g.moveTo(Math.max(0, cutL), 0); g.lineTo(w - Math.max(0, cutR), 0);
+  g.lineTo(w - Math.max(0, -cutR), h); g.lineTo(Math.max(0, -cutL), h); g.closePath();
+  g.fillStyle = T.tape; g.fill();
+  g.save(); g.clip();
+
+  // fine streaks in the plastic
+  for (let i = 0; i < 60; i++) {
+    g.fillStyle = r() < .5 ? `rgba(255,255,255,${r() * .05})` : `rgba(0,0,0,${r() * .06})`;
+    g.fillRect(0, r() * h, w, 1 + r() * 2);
+  }
+  // rounded-plastic gloss
+  const gl = g.createLinearGradient(0, 0, 0, h);
+  gl.addColorStop(0, 'rgba(255,255,255,.28)'); gl.addColorStop(.12, 'rgba(255,255,255,.06)');
+  gl.addColorStop(.55, 'rgba(255,255,255,0)'); gl.addColorStop(.9, 'rgba(0,0,0,.12)'); gl.addColorStop(1, 'rgba(0,0,0,.3)');
+  g.fillStyle = gl; g.fillRect(0, 0, w, h);
+  if (emboss) { // the pressed rail along the edges
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, h * .07, w, 2); g.fillRect(0, h * .93 - 2, w, 2);
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(0, h * .07 + 2, w, 1); g.fillRect(0, h * .93, w, 1);
+  }
+
+  // letters
+  const baseY = h / 2 + fontPx * 0.36;
+  const glyphs = document.createElement('canvas'); glyphs.width = w; glyphs.height = h;
+  const lg = glyphs.getContext('2d'); lg.font = font; lg.textBaseline = 'alphabetic';
+  let x = pad;
+  const placed = chars.map(c => {
+    const p = { ch: c.ch, x, y: baseY, rot: 0 };
+    if (emboss) { p.y += (r() - .5) * LH * 0.05; p.x += (r() - .5) * fontPx * 0.03; p.rot = (r() - .5) * 0.05; }
+    x += c.w + spacing; return p;
+  });
+  const drawGlyphs = (gc, dx, dy) => placed.forEach(p => {
+    gc.save(); gc.translate(p.x + dx, p.y + dy); gc.rotate(p.rot); gc.fillText(p.ch, 0, 0); gc.restore();
+  });
+
+  if (emboss) {
+    // shadow of the raised letters
+    g.font = font; g.fillStyle = 'rgba(0,0,0,.38)'; drawGlyphs(g, LH * .012, LH * .02);
+    // stretched plastic turns white
+    lg.fillStyle = T.id === 'yellow' ? '#fffbe8' : '#f8f8f4';
+    drawGlyphs(lg, 0, 0);
+    lg.globalCompositeOperation = 'source-atop';
+    const n = (w * h) / 35;
+    for (let i = 0; i < n; i++) {
+      lg.fillStyle = r() < .7 ? T.tape : '#ffffff';
+      lg.globalAlpha = .06 + r() * .22;
+      lg.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3);
+    }
+    lg.globalAlpha = 1;
+    const sh = lg.createLinearGradient(0, h * .2, 0, h * .85);
+    sh.addColorStop(0, 'rgba(255,255,255,.25)'); sh.addColorStop(1, 'rgba(0,0,0,.14)');
+    lg.fillStyle = sh; lg.fillRect(0, 0, w, h);
+    g.drawImage(glyphs, 0, 0);
+  } else {
+    // thermal print: solid with tiny dropouts
+    lg.fillStyle = T.ink; drawGlyphs(lg, 0, 0);
+    lg.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < (w * h) / 400; i++) { lg.globalAlpha = .3 + r() * .5; lg.fillRect(r() * w, r() * h, 1, 1 + r() * 2); }
+    g.drawImage(glyphs, 0, 0);
+  }
+  g.restore();
+  L._k = key; L._c = c;
+  return c;
+}
+
+/* ---------- label geometry (in source pixels) ---------- */
+function geom(L) {
+  const c = renderLabel(L);
+  const h = L.h * Math.min(W, H);
+  return { cx: L.x * W, cy: L.y * H, w: h * c.width / c.height, h, rot: L.rot };
+}
+function toLocal(L, px, py) {
+  const g = geom(L), dx = px - g.cx, dy = py - g.cy;
+  const co = Math.cos(-g.rot), si = Math.sin(-g.rot);
+  return { x: dx * co - dy * si, y: dx * si + dy * co, g };
+}
+function handlePos(L) {
+  const g = geom(L), co = Math.cos(g.rot), si = Math.sin(g.rot);
+  const lx = g.w / 2, ly = -g.h / 2;
+  return { x: g.cx + lx * co - ly * si, y: g.cy + lx * si + ly * co };
+}
+
+/* ---------- drawing ---------- */
+function drawSource(c) {
+  if (mode === 'photo') { c.drawImage(photo, 0, 0, W, H); return; }
+  if (video.readyState < 2) { c.fillStyle = '#222'; c.fillRect(0, 0, W, H); return; }
+  c.save();
+  if (facing === 'user') { c.translate(W, 0); c.scale(-1, 1); }
+  c.drawImage(video, 0, 0, W, H);
+  c.restore();
+}
+
+const sampler = document.createElement('canvas'); sampler.width = sampler.height = 8;
+const sctx = sampler.getContext('2d', { willReadFrequently: true });
+function sampleLight() {
+  sctx.drawImage(view, 0, 0, W, H, 0, 0, 8, 8);
+  const d = sctx.getImageData(0, 0, 8, 8).data;
+  lightGrid = [];
+  for (let i = 0; i < 64; i++) lightGrid.push((0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255);
+}
+function lightAt(L) {
+  if (!lightGrid || !$('#matchLight').checked) return 1;
+  const gx = Math.min(7, Math.max(0, Math.floor(L.x * 8))), gy = Math.min(7, Math.max(0, Math.floor(L.y * 8)));
+  // blend local and overall light
+  let avg = 0; for (const v of lightGrid) avg += v; avg /= 64;
+  const lum = lightGrid[gy * 8 + gx] * .6 + avg * .4;
+  return Math.min(1.08, Math.max(.45, .5 + lum * .9));
+}
+
+function drawLabels(c, ui) {
+  const now = performance.now();
+  for (const L of labels) {
+    const g = geom(L), img = renderLabel(L);
+    const t = ui ? Math.min(1, (now - L.born) / 650) : 1;  // print-out animation
+    const light = lightAt(L);
+    c.save();
+    c.translate(g.cx, g.cy); c.rotate(g.rot);
+    c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = g.h * .12; c.shadowOffsetY = g.h * .07; c.shadowOffsetX = g.h * .02;
+    if (light !== 1) c.filter = `brightness(${light.toFixed(3)})`;
+    const shown = g.w * t;
+    c.drawImage(img, 0, 0, img.width * t, img.height, -g.w / 2, -g.h / 2, shown, g.h);
+    c.restore();
+    if (ui && L === selected) {
+      c.save(); c.translate(g.cx, g.cy); c.rotate(g.rot);
+      const s = W / view.getBoundingClientRect().width || 1;
+      c.setLineDash([6 * s, 5 * s]); c.lineWidth = 2 * s; c.strokeStyle = 'rgba(255,255,255,.9)';
+      c.strokeRect(-g.w / 2 - 6 * s, -g.h / 2 - 6 * s, g.w + 12 * s, g.h + 12 * s);
+      c.restore();
+      const hp = handlePos(L);
+      c.beginPath(); c.arc(hp.x, hp.y, 9 * s, 0, Math.PI * 2);
+      c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3 * s; c.strokeStyle = '#2a7fff'; c.stroke();
+    }
+  }
+}
+
+function loop() {
+  frame++;
+  drawSource(ctx);
+  if (frame % 12 === 1 || mode === 'photo' && !lightGrid) sampleLight();
+  drawLabels(ctx, true);
+  requestAnimationFrame(loop);
+}
+
+/* ---------- sizing ---------- */
+function setSize(w, h) {
+  W = w; H = h; view.width = w; view.height = h; fit();
+}
+function fit() {
+  const st = $('#stage').getBoundingClientRect();
+  const k = Math.min((st.width - 16) / W, (st.height - 16) / H);
+  view.style.width = Math.floor(W * k) + 'px'; view.style.height = Math.floor(H * k) + 'px';
+}
+addEventListener('resize', fit);
+
+/* ---------- camera ---------- */
+async function startCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  showMsg('Starting camera…');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    video.srcObject = stream; await video.play();
+    await new Promise(r => video.videoWidth ? r() : video.onloadedmetadata = r);
+    // laptops often only have a front camera: mirror it like a mirror
+    const s = stream.getVideoTracks()[0].getSettings();
+    if (s.facingMode) facing = s.facingMode; else if (!/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)) facing = 'user';
+    if (mode === 'live') setSize(video.videoWidth, video.videoHeight);
+    hideMsg();
+  } catch (e) {
+    showMsg('No camera available (' + (e.name || 'error') + ').<br>You can still label a photo.');
+  }
+}
+function showMsg(t) { $('#msgText').innerHTML = t; $('#msg').classList.add('show'); }
+function hideMsg() { $('#msg').classList.remove('show'); }
+
+function setMode(m) {
+  mode = m;
+  $('#mode').classList.toggle('photo', m === 'photo');
+  $('#modeText').textContent = m === 'photo' ? 'PHOTO' : 'LIVE';
+  $('#retake').disabled = m !== 'photo';
+  $('#shutter').textContent = m === 'photo' ? 'NEW' : 'SNAP';
+  lightGrid = null;
+  if (m === 'live' && video.videoWidth) setSize(video.videoWidth, video.videoHeight);
+}
+
+function snap() {
+  if (mode === 'photo') { setMode('live'); return; }
+  if (!video.videoWidth) return;
+  photo.width = W; photo.height = H;
+  drawSource(photo.getContext('2d'));
+  setMode('photo');
+  $('#flash').classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => $('#flash').classList.remove('on')));
+  sound('shutter');
+}
+
+function loadPhoto(file) {
+  const img = new Image();
+  img.onload = () => {
+    const max = 2400, k = Math.min(1, max / Math.max(img.width, img.height));
+    photo.width = Math.round(img.width * k); photo.height = Math.round(img.height * k);
+    photo.getContext('2d').drawImage(img, 0, 0, photo.width, photo.height);
+    setMode('photo'); setSize(photo.width, photo.height); hideMsg();
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+}
+
+function save() {
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const o = out.getContext('2d');
+  drawSource(o);
+  drawLabels(o, false);
+  out.toBlob(b => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = 'label-cam-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.png';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }, 'image/png');
+}
+
+/* ---------- labels ---------- */
+function print() {
+  const t = textIn.value.trim();
+  if (!t) { textIn.focus(); return; }
+  const L = { text: t, tape: tapeId, x: .5 + (Math.random() - .5) * .1, y: .5 + (Math.random() - .5) * .1,
+              h: .09, rot: (Math.random() - .5) * .12, seed: (Math.random() * 1e9) | 0, born: performance.now() };
+  labels.push(L); select(L); editing = false; updateLcd();
+  sound('print', t.length);
+}
+function select(L) {
+  selected = L; editing = !!L;
+  $('#remove').disabled = !L;
+  if (L) { textIn.value = L.text; setTape(L.tape, false); }
+  updateLcd();
+}
+function setTape(id, apply = true) {
+  tapeId = id;
+  document.querySelectorAll('.tape').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+  if (apply && selected && editing) selected.tape = id;
+  updateLcd();
+}
+function updateLcd() {
+  $('#lcdTape').textContent = 'TAPE: ' + TAPES.find(t => t.id === tapeId).name + (selected && editing ? "  · EDITING" : "");
+  $('#lcdCount').textContent = textIn.value.length + '/40';
+}
+
+TAPES.forEach(T => {
+  const b = document.createElement('button');
+  b.className = 'tape'; b.dataset.id = T.id; b.title = T.name.toLowerCase() + ' tape';
+  b.style.background = T.id === 'clear' ? 'repeating-linear-gradient(45deg,#ccc 0 4px,#fff 4px 8px)' : T.tape;
+  b.onclick = () => setTape(T.id);
+  $('#tapes').appendChild(b);
+});
+setTape('red');
+
+textIn.addEventListener('input', () => {
+  if (selected && editing) selected.text = textIn.value || " ";
+  updateLcd();
+});
+textIn.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); print(); }
+  if (e.key === 'Escape') { select(null); textIn.blur(); }
+});
+addEventListener('keydown', e => {
+  if (document.activeElement === textIn) return;
+  if (e.key === ' ') { e.preventDefault(); snap(); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selected) { $('#remove').click(); }
+});
+
+$('#print').onclick = print;
+$('#remove').onclick = () => { if (!selected) return; labels = labels.filter(l => l !== selected); select(null); sound('peel'); };
+$('#shutter').onclick = snap;
+$('#retake').onclick = () => setMode('live');
+$('#save').onclick = save;
+$('#flip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCamera(); if (mode === 'photo') setMode('live'); };
+$('#upload').onclick = $('#msgUpload').onclick = () => $('#file').click();
+$('#file').onchange = e => { if (e.target.files[0]) loadPhoto(e.target.files[0]); e.target.value = ''; };
+
+/* ---------- moving labels: drag, corner handle, pinch, wheel ---------- */
+const pointers = new Map();
+let gesture = null;
+function toSrc(e) {
+  const r = view.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+}
+function hit(p) {
+  const s = W / view.getBoundingClientRect().width;
+  if (selected) { const hp = handlePos(selected); if (Math.hypot(p.x - hp.x, p.y - hp.y) < 18 * s) return { L: selected, handle: true }; }
+  for (let i = labels.length - 1; i >= 0; i--) {
+    const l = toLocal(labels[i], p.x, p.y);
+    if (Math.abs(l.x) <= l.g.w / 2 + 4 * s && Math.abs(l.y) <= l.g.h / 2 + 4 * s) return { L: labels[i], handle: false };
+  }
+  return null;
+}
+view.addEventListener('pointerdown', e => {
+  view.setPointerCapture(e.pointerId);
+  const p = toSrc(e); pointers.set(e.pointerId, p);
+  if (pointers.size === 2 && selected) {
+    const [a, b] = [...pointers.values()];
+    gesture = { type: 'pinch', d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), h: selected.h, rot: selected.rot };
+    return;
+  }
+  const h = hit(p);
+  if (!h) { select(null); gesture = null; return; }
+  if (h.L !== selected || !editing) select(h.L);
+  // bring to front
+  labels = labels.filter(l => l !== h.L); labels.push(h.L);
+  const g = geom(h.L);
+  if (h.handle) gesture = { type: 'handle', d: Math.hypot(p.x - g.cx, p.y - g.cy), a: Math.atan2(p.y - g.cy, p.x - g.cx), h: h.L.h, rot: h.L.rot };
+  else gesture = { type: 'drag', ox: p.x - g.cx, oy: p.y - g.cy };
+});
+view.addEventListener('pointermove', e => {
+  const p = toSrc(e);
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, p);
+  if (!gesture) { const h = hit(p); view.style.cursor = h ? (h.handle ? 'nwse-resize' : 'grab') : 'default'; return; }
+  const L = selected; if (!L) return;
+  const md = Math.min(W, H);
+  if (gesture.type === 'drag') { L.x = (p.x - gesture.ox) / W; L.y = (p.y - gesture.oy) / H; view.style.cursor = 'grabbing'; }
+  else if (gesture.type === 'handle') {
+    const g = geom(L);
+    L.h = Math.max(.02, Math.min(.6, gesture.h * Math.hypot(p.x - g.cx, p.y - g.cy) / gesture.d));
+    L.rot = gesture.rot + Math.atan2(p.y - g.cy, p.x - g.cx) - gesture.a;
+  } else if (gesture.type === 'pinch' && pointers.size >= 2) {
+    const [a, b] = [...pointers.values()];
+    L.h = Math.max(.02, Math.min(.6, gesture.h * Math.hypot(b.x - a.x, b.y - a.y) / gesture.d));
+    L.rot = gesture.rot + Math.atan2(b.y - a.y, b.x - a.x) - gesture.a;
+  }
+});
+const up = e => { pointers.delete(e.pointerId); if (pointers.size === 0) gesture = null; else if (gesture && gesture.type === 'pinch') gesture = null; };
+view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+view.addEventListener('wheel', e => {
+  if (!selected) return; e.preventDefault();
+  if (e.shiftKey || e.altKey) selected.rot += e.deltaY * 0.003;
+  else selected.h = Math.max(.02, Math.min(.6, selected.h * Math.exp(-e.deltaY * 0.0015)));
+}, { passive: false });
+
+/* ---------- sounds ---------- */
+let ac;
+function sound(kind, n = 6) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = ac.currentTime;
+    const click = (t, len, vol, freq) => {
+      const b = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+      const s = ac.createBufferSource(); s.buffer = b;
+      const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.5;
+      const g = ac.createGain(); g.gain.value = vol;
+      s.connect(f).connect(g).connect(ac.destination); s.start(t);
+    };
+    if (kind === 'print') { const k = Math.min(n + 2, 16); for (let i = 0; i < k; i++) click(t0 + i * 0.65 / k, .03, .5, 2200 + Math.random() * 800); click(t0 + .7, .06, .7, 900); }
+    if (kind === 'shutter') { click(t0, .05, .9, 3000); click(t0 + .08, .06, .7, 1800); }
+    if (kind === 'peel') click(t0, .18, .35, 4000);
+  } catch (_) {}
+}
+
+/* ---------- go ---------- */
+(async () => {
+  try { await document.fonts.load('700 40px "Archivo Narrow"'); await document.fonts.load('500 40px "Archivo Narrow"'); } catch (_) {}
+  fit(); updateLcd(); print();
+  requestAnimationFrame(loop);
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) startCamera();
+  else showMsg('This browser can’t open the camera.<br>You can still label a photo.');
+})();
+</script>
+</body>
+</html>

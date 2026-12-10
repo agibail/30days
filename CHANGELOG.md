@@ -3,6 +3,7 @@
 Every change to the 30 Days project, newest first. Entries are added by `./30 save`.
 
 <!-- new entries go below this line -->
+- 2026-12-10 03:19 · **Day 24** · Make Label Cam: a camera with a label maker built in. Type on the LCD, print embossed or printed tape onto the live picture, drag, turn and resize it, snap and save the photo with the label in it, with match-light shading
 - 2026-12-09 18:54 · **Day 23** · Make drawing less laggy: track each camera frame the moment it arrives at up to 60fps, draw only the newest bit of line instead of redrawing everything, lighter glow and smoothing, and show fps in the status pill
 - 2026-12-09 18:44 · **Day 23** · Track the end of the pen instead of the whole pen: finds the pen's direction, follows the writing tip and reaches past the yellow to the nib, with Flip end (X), a tip reach slider and a dashed guide along the pen
 - 2026-12-09 18:12 · **Day 21** · Add All time: a year slider back to 1900, a whole-decade switch and a Play button that steps through the years, sampling each year's releases from MusicBrainz country by country and placing them where the artists are from
